@@ -1,6 +1,6 @@
 // Sanewise Web Push sender (Supabase Edge Function).
-// Secrets required: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT,
-// WEBHOOK_SECRET. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided
+// Secrets required: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT.
+// WEBHOOK_SECRET is optional (see webhook auth below). SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided
 // by Supabase automatically. The private VAPID key must never be committed
 // to GitHub or placed in the browser code.
 // deno-lint-ignore-file no-explicit-any
@@ -104,9 +104,21 @@ Deno.serve(async (req) => {
       }, "high", 300);
       return Response.json({ ok: true, ...result });
     }
-    // Database webhook: shared secret header, set in the webhook config.
-    const secret = Deno.env.get("WEBHOOK_SECRET");
-    if (!secret || req.headers.get("x-sanewise-webhook-secret") !== secret) {
+    // Database webhook auth: accept Supabase's own service key, which the
+    // Dashboard adds automatically for "Supabase Edge Functions" webhooks
+    // (Authorization: Bearer <service_role> or apikey: <secret key>), or
+    // the custom shared-secret header if configured.
+    const bearer = (req.headers.get("Authorization") || "").replace("Bearer ", "");
+    const apikey = req.headers.get("apikey") || "";
+    let secretKeys: string[] = [];
+    try { secretKeys = Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}")); } catch {}
+    const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const webhookSecret = Deno.env.get("WEBHOOK_SECRET") || "";
+    const presented = [bearer, apikey].filter(Boolean);
+    const authorised =
+      presented.some((k) => (serviceRole && k === serviceRole) || secretKeys.includes(k)) ||
+      (webhookSecret && req.headers.get("x-sanewise-webhook-secret") === webhookSecret);
+    if (!authorised) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
     const table = String(body.table || "");
