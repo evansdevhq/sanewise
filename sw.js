@@ -1,7 +1,7 @@
 /* Sanewise service worker: offline shell + Web Push.
    Scope is confined to ./ by registration in index.html, so sibling
    sites on evansdevhq.github.io are never captured. */
-const CACHE = 'sanewise-v12-google-indexing';
+const CACHE = 'sanewise-v13-fast-app-load';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -22,16 +22,24 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return; // never cache Supabase/API traffic
+  const isShell = event.request.mode === 'navigate' ||
+    SHELL.some((sh) => url.pathname.endsWith(sh.replace('./', '/')));
+  if (!isShell) return;
+  /* Stale-while-revalidate: the cached app shell paints instantly
+     (splash included, never a blank screen) while a fresh copy is
+     fetched in the background for the next open. Offline, the shell
+     still opens from cache. */
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.ok && (event.request.mode === 'navigate' || SHELL.some((s) => url.pathname.endsWith(s.replace('./', '/'))))) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        }
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(event.request, { ignoreSearch: true }) ||
+                     await cache.match('./index.html');
+      const network = fetch(event.request).then((response) => {
+        if (response && response.ok) cache.put(event.request, response.clone());
         return response;
-      })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
+      }).catch(() => null);
+      event.waitUntil(network.catch(() => {}));
+      return cached || network.then((r) => r || cache.match('./index.html'));
+    })
   );
 });
 
