@@ -13,7 +13,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sanewise">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%230b8a52%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2758%27 font-family=%27Arial%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3ES%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%230b8a52%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2758%27 font-family=%27Arial%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3ES%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" data-fallback="1" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%230b8a52%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2758%27 font-family=%27Arial%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3ES%3C/text%3E%3C/svg%3E">
 <title>Sanewise — by Sane</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -736,7 +738,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2026.12.14.2";
+var APP_VERSION="2026.12.20-push";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1025,13 +1027,131 @@ function toast(msg,action,id){
  r.appendChild(t);
  setTimeout(function(){t.style.opacity="0";t.style.transition="opacity .3s";setTimeout(function(){t.remove()},320)},action?5200:2800);
 }
+
+/* ---------- Web Push notifications ----------
+   The public VAPID key is safe in the browser. The matching private key
+   must only live in the Supabase Edge Function secrets, never here. */
+var VAPID_PUBLIC_KEY="BBxk_TNVYO7-i_T8d47jBWDZ--1BpQjtcELjpXBrrk5_RsDos5kV_8PKuZM4Mf1lrZBy48n5wZOhRjGFwVY173Q";
+var PUSH_STATE_KEY="sanewise_push_state";
+function pushState(){try{var s=JSON.parse(localStorage.getItem(PUSH_STATE_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}}
+function savePushState(patch){var s=pushState();Object.keys(patch||{}).forEach(function(k){s[k]=patch[k]});try{localStorage.setItem(PUSH_STATE_KEY,JSON.stringify(s))}catch(e){}return s}
+function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+function pushSupported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
+function urlBase64ToUint8Array(base64String){
+ var padding="=".repeat((4-base64String.length%4)%4);
+ var base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+ var raw=window.atob(base64);var out=new Uint8Array(raw.length);
+ for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+ return out;
+}
+var swRegistrationPromise=null;
+function ensureServiceWorker(){
+ if(!("serviceWorker" in navigator))return Promise.resolve(null);
+ if(swRegistrationPromise)return swRegistrationPromise;
+ swRegistrationPromise=navigator.serviceWorker.register("sw.js",{scope:"./"})
+  .then(function(reg){return navigator.serviceWorker.ready.then(function(){return reg})})
+  .catch(function(e){console.warn("Service worker:",e);swRegistrationPromise=null;return null});
+ return swRegistrationPromise;
+}
+async function savePushSubscription(sub){
+ if(!sub)return {ok:false,error:"No subscription"};
+ if(!sb||!server.user)return {ok:false,error:"Sign in first"};
+ var json=sub.toJSON();var keys=json.keys||{};
+ if(!json.endpoint||!keys.p256dh||!keys.auth)return {ok:false,error:"Incomplete subscription"};
+ var row={user_id:server.user.id,endpoint:json.endpoint,p256dh:keys.p256dh,auth:keys.auth,
+  user_agent:String(navigator.userAgent||"").slice(0,300),updated_at:new Date().toISOString()};
+ var res=await sb.from("push_subscriptions").upsert(row,{onConflict:"endpoint"});
+ if(res.error){savePushState({subscribed:true,serverSaved:false,serverError:res.error.message,updatedAt:Date.now()});return {ok:false,error:res.error.message}}
+ savePushState({subscribed:true,serverSaved:true,serverError:"",updatedAt:Date.now()});
+ return {ok:true};
+}
+async function subscribeToPush(){
+ var reg=await ensureServiceWorker();
+ if(!reg||!reg.pushManager)throw new Error("Push is not supported in this browser");
+ var sub=await reg.pushManager.getSubscription();
+ if(!sub){
+  sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+ }
+ savePushState({subscribed:true,updatedAt:Date.now()});
+ return {reg:reg,sub:sub,saved:await savePushSubscription(sub)};
+}
+async function syncPushSubscription(){
+ try{
+  if(!pushSupported()||Notification.permission!=="granted"||!server.user)return;
+  await subscribeToPush();
+ }catch(e){console.warn("Push sync:",e)}
+}
+async function enablePushNotifications(){
+ if(isIOSDevice()&&!isStandaloneApp()){
+  toast("On iPhone, first add Sanewise to your Home Screen, open it from there, then turn on notifications.");
+  return;
+ }
+ if(!pushSupported()){toast("Push notifications are not supported on this browser. Install Sanewise or use Chrome on Android.");return}
+ if(Notification.permission==="denied"){toast("Notifications are blocked. Allow Sanewise in your phone or browser settings, then try again.");return}
+ try{
+  var perm=Notification.permission;
+  if(perm!=="granted")perm=await Notification.requestPermission();
+  if(perm!=="granted"){toast("Notifications not turned on");render(true);return}
+  var result=await subscribeToPush();
+  try{
+   await result.reg.showNotification("Sanewise notifications are on",{
+    body:"New messages and calls will alert you here, even when Sanewise is closed.",
+    icon:"icon-192.png",badge:"icon-192.png",tag:"sanewise-push-test",
+    vibrate:[200,100,200],renotify:true,data:{url:"./?view=notifications",view:"notifications"}});
+  }catch(e){}
+  toast(result.saved.ok
+   ?"Push notifications on — this phone is registered for messages and calls"
+   :"Notifications allowed on this phone. Server registration is not ready yet, so closed-app alerts cannot arrive until setup is finished.");
+ }catch(e){
+  console.warn("Enable push:",e);
+  toast("Notifications could not be turned on: "+(e&&e.message?e.message:"please try again"));
+ }
+ render(true);
+}
+function pushStatusText(){
+ if(isIOSDevice()&&!isStandaloneApp())return "Install Sanewise to Home Screen first (iPhone requirement)";
+ if(!pushSupported())return "Not supported on this browser";
+ if(Notification.permission==="denied")return "Blocked in phone or browser settings";
+ if(Notification.permission!=="granted")return "Off — tap to turn on";
+ var s=pushState();
+ if(s.subscribed&&s.serverSaved)return "On — this phone is registered";
+ if(s.subscribed)return "Allowed on this phone — server registration pending";
+ return "Allowed — tap to finish registration";
+}
+function applyNotificationTarget(){
+ try{
+  var q=new URLSearchParams(location.search);var view=q.get("view");
+  if(!view){var saved=sessionStorage.getItem("sanewise_notification_target");if(saved){q=new URLSearchParams(saved);view=q.get("view")}}
+  if(!view||!me())return;
+  sessionStorage.removeItem("sanewise_notification_target");
+  if(view==="chat"&&q.get("with")){ui.chatWith=q.get("with");ui.chatGroupId=null;go("chat")}
+  else if(view==="group"&&q.get("group")){ui.chatGroupId=q.get("group");ui.chatWith=null;go("chat")}
+  else if(["home","notifications","friends","groups"].indexOf(view)>-1)go(view);
+ }catch(e){}
+}
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.addEventListener("message",function(e){
+  var d=e.data||{};
+  if(d.type==="sanewise-notification-click"){
+   try{sessionStorage.setItem("sanewise_notification_target",String(d.search||""))}catch(err){}
+   applyNotificationTarget();
+  }
+  if(d.type==="sanewise-pushsubscriptionchange")syncPushSubscription();
+ });
+}
+
 function notifyPopup(title,body,action,id){
  if(document.visibilityState==="hidden"&&typeof Notification!=="undefined"&&Notification.permission==="granted"){
-  try{
-   var n=new Notification(title,{body:body,tag:"sanewise-"+(id||title)});
+  ensureServiceWorker().then(function(reg){
+   if(reg&&reg.showNotification){
+    return reg.showNotification(title,{body:body,icon:"icon-192.png",badge:"icon-192.png",
+     tag:"sanewise-"+(id||title),renotify:true,vibrate:[200,100,200],
+     data:{url:"./?view=notifications",view:"notifications"}});
+   }
+   var n=new Notification(title,{body:body,tag:"sanewise-"+(id||title),icon:"icon-192.png"});
    n.onclick=function(){window.focus();n.close()};
-   return;
-  }catch(e){}
+  }).catch(function(){});
+  return;
  }
  toast(title+(body?" — "+body:""),action,id);
 }
@@ -1755,8 +1875,8 @@ function notificationsHTML(m){
     return '<div class="notif-row unread"><span class="n-ic" style="background:'+n.color+'">'+icon(n.icon,20)+'</span>'+
      '<span style="flex:1;min-width:0"><p><b>'+esc(n.title)+'</b></p><p style="color:var(--muted)">'+esc(n.body)+'</p></span>'+
      '<button class="btn btn-soft btn-sm" data-action="'+n.action+'">'+esc(n.actionLabel)+'</button></div>'}).join("")+"</div>":"")+
-  (typeof Notification!=="undefined"&&Notification.permission==="default"
-   ? '<section class="card install-banner"><span class="big-ic" style="width:46px;height:46px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center">'+icon("bell",22)+'</span><span class="info"><b>Pop-up notifications</b><small>Get a pop-up for new messages and posts, even in the background.</small></span><button class="btn btn-primary btn-sm" style="width:auto" data-action="enable-notifications">Turn on</button></section>'
+  (!(pushState().subscribed&&pushState().serverSaved)&&(typeof Notification==="undefined"||Notification.permission!=="denied")
+   ? '<section class="card install-banner"><span class="big-ic" style="width:46px;height:46px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center">'+icon("bell",22)+'</span><span class="info"><b>Push notifications</b><small>Get alerted for messages and calls, even when Sanewise is closed. '+pushStatusText()+'</small></span><button class="btn btn-primary btn-sm" style="width:auto" data-action="enable-notifications">Turn on</button></section>'
    : "")+
   (list.length?'<div class="card" style="overflow:hidden">'+list.map(function(n){
    var ic=icons[n.type]||icons.welcome;var from=n.fromId?userById(n.fromId):null;
@@ -1919,7 +2039,7 @@ function settingsHTML(m){
   '<div class="settings-group-title">Privacy & notifications</div>'+
   '<div class="card" style="overflow:hidden">'+
   setRow("lock","Privacy & security","Private account, blocked people and how your data is protected","","nav-privacy")+
-  setRow("bell","Pop-up notifications","Messages, posts and incoming voice calls","","enable-notifications")+
+  setRow("bell","Push notifications","Messages, posts and incoming voice calls — "+pushStatusText(),"","enable-notifications")+
   "</div>"+
   '<div class="settings-group-title">Preferences</div>'+
   '<div class="card" style="overflow:hidden">'+
@@ -2031,12 +2151,12 @@ function adminHTML(m){
 }
 function privacyHTML(m){
  var blocked=blockedIds(m).map(userById).filter(Boolean);
- var notifState=typeof Notification==="undefined"?"Not supported on this browser":Notification.permission==="granted"?"On":Notification.permission==="denied"?"Blocked in browser settings":"Off";
+ var notifState=pushStatusText();
  return '<div class="section-head"><div><h2>Privacy & security</h2><p>Your account, your control.</p></div></div>'+
   '<div class="card" style="overflow:hidden">'+
   '<div class="set-row"><span class="ic">'+icon("lock",20)+'</span><span class="info"><b>Private account</b><small>Only your friends can see your posts and stories. People can still find you and send a friend request.</small></span>'+
   '<button class="switch '+(m.isPrivate?"on":"")+'" data-action="toggle-private" aria-label="Toggle private account"></button></div>'+
-  setRow("bell","Pop-up notifications","Currently: "+notifState,"","enable-notifications")+
+  setRow("bell","Push notifications","Currently: "+notifState,"","enable-notifications")+
   setRow("shield","Change password","Strong passwords keep your account safe","","change-password")+
   (emailVerified()
    ? '<div class="set-row"><span class="ic">'+icon("mail",20)+'</span><span class="info"><b>Email verification</b><small>Your email address is verified.</small></span><span class="status-pill">Verified</span></div>'
@@ -2554,7 +2674,7 @@ async function enterSession(authUser,draft){
   DB.lastRealUser=authUser.id;DB.messages={};DB.groupMessages={};DB.friendships=[];DB.requests=[];
   DB.posts=[];DB.groups=[];DB.stories=[];DB.notifications={};DB.pages=[];DB.pagePosts=[];DB.users=DB.users.filter(function(u){return u.id===authUser.id});server.sig=null;server.postsLoaded=false;server.pagesLoaded=false;
  }
- DB.session=authUser.id;saveDB();render();startLive();
+ DB.session=authUser.id;saveDB();render();startLive();syncPushSubscription();applyNotificationTarget();
  var changed=await loadServerData();
  if(changed)preserveAndRender();else render(true);
 }
@@ -3302,23 +3422,8 @@ function makeIconDataUrl(size){
  }catch(e){return ""}
 }
 function initPWA(){
- try{
-  var icon192=makeIconDataUrl(192),icon512=makeIconDataUrl(512);
-  var manifest={
-   name:"Sanewise by Sane",short_name:"Sanewise",
-   description:"Chat, post and connect with your people.",
-   start_url:".",scope:".",display:"standalone",orientation:"portrait",
-   background_color:"#edf1ee",theme_color:"#0b8a52",
-   icons:[
-    {src:icon192,sizes:"192x192",type:"image/png",purpose:"any"},
-    {src:icon512,sizes:"512x512",type:"image/png",purpose:"any maskable"}
-   ]
-  };
-  var blob=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
-  var link=document.createElement("link");
-  link.rel="manifest";link.href=URL.createObjectURL(blob);
-  document.head.appendChild(link);
- }catch(e){console.warn("Manifest could not be created:",e)}
+ /* The real manifest.json beside this page is linked in the head. A blob
+    manifest breaks reliable installation and iPhone Web Push. */
  if(isStandaloneApp())saveInstallState({installed:true,installedAt:Date.now()});
  window.addEventListener("beforeinstallprompt",function(e){
   e.preventDefault();
@@ -3340,14 +3445,8 @@ function initPWA(){
    });
   }catch(e){}
  }
- /* A service worker must be a same-origin file; register one if the host provides sw.js beside the page. */
- if("serviceWorker" in navigator&&/\.github\.io$/.test(location.hostname)){
-  fetch("sw.js",{method:"HEAD"}).then(function(r){
-   var type=r.headers.get("content-type")||"";
-   if(r.ok&&/javascript|ecmascript/.test(type)){
-    navigator.serviceWorker.register("sw.js").catch(function(e){console.warn("Service worker:",e)});
-   }
-  }).catch(function(){});
+ if(/\.github\.io$/.test(location.hostname)||location.hostname==="localhost"||location.hostname==="127.0.0.1"){
+  ensureServiceWorker();
  }
 }
 
@@ -4396,15 +4495,7 @@ document.addEventListener("click",async function(e){
    ui.pendingDeletePagePost="";
    await loadServerData();closeModal();render(true);toast("Official post deleted");
    break}
-  case "enable-notifications":{
-   if(typeof Notification==="undefined"){toast("Pop-up notifications are not supported on this browser.");break}
-   if(Notification.permission==="granted"){toast("Pop-up notifications are already on");break}
-   if(Notification.permission==="denied"){toast("Notifications are blocked in your browser settings. Allow them there, then try again.");break}
-   Notification.requestPermission().then(function(perm){
-    toast(perm==="granted"?"Pop-up notifications on — new messages and posts will pop up":"Notifications not turned on");
-    render(true);
-   });
-   break}
+  case "enable-notifications":{await enablePushNotifications();break}
   case "admin-toggle-ban":{
    if(!isAdmin(m)||id===m.id)break;
    var banUser=userById(id);
