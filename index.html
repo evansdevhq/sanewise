@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b8a52">
 <meta name="description" content="Sanewise by Sane — chat, post and connect with your people. Secure accounts, verified email and the official Sanewise page.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https://ghgcrsjwpsywqwxfbhvx.supabase.co wss://ghgcrsjwpsywqwxfbhvx.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +19,7 @@
 <title>Sanewise — by Sane</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" integrity="sha384-YieCqqg9gQufX7+5HcFvCEg/n3KUEdl8/Jb+A6J0npf1mB740VayvwKjTrtCeUoy" crossorigin="anonymous"></script>
 <style>
 :root{
   --bg:#edf1ee; --card:#ffffff; --text:#16211a; --muted:#64736a; --line:#e0e7e1;
@@ -720,11 +720,13 @@ function incomingReqs(id){return DB.requests.filter(function(r){return r.to===id
 var ADMIN_EMAIL="swissgunners@gmail.com";
 function isAdmin(u){
  if(!u)return false;
- if(u.isAdmin)return true;
+ /* Privilege check: only the signed-in founder account, verified by the
+    server session email. A profile flag alone never grants admin powers
+    in the app, so a forged is_admin value cannot open the dashboard. */
  return !!(server.user&&u.id===server.user.id&&String(server.user.email||"").toLowerCase()===ADMIN_EMAIL);
 }
 function adminBadge(u){
- return isAdmin(u)?'<span class="founder-badge" title="Sanewise admin">'+icon("shield",12)+'Admin</span>':"";
+ return (u&&(u.isAdmin||isAdmin(u)))?'<span class="founder-badge" title="Sanewise admin">'+icon("shield",12)+'Admin</span>':"";
 }
 function suspendedHTML(m){
  return '<div class="auth-wrap"><div class="auth-card" style="max-width:480px;width:100%;text-align:center">'+
@@ -738,7 +740,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2026.12.20-push";
+var APP_VERSION="2026.12.20-security";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -804,7 +806,7 @@ function canManagePage(m,pg){
    then plain https links become clickable. User posts are never altered. */
 function linkifySafe(text){
  var out=esc(text);
- out=out.replace(/https?:\/\/[^\s<]+/g,function(raw){
+ out=out.replace(/https:\/\/[^\s<]+/g,function(raw){
   var trail="";
   while(/[.,;:!?)]$/.test(raw)){trail=raw.slice(-1)+trail;raw=raw.slice(0,-1)}
   if(!raw)return trail;
@@ -2663,12 +2665,7 @@ async function enterSession(authUser,draft){
  server.checkingSession=false;
  server.user=authUser;server.enteredFor=authUser.id;server.knownMsgIds=null;server.knownPostIds=null;
  var profile=await ensureProfile(authUser,draft);
- if(String(authUser.email||"").toLowerCase()===ADMIN_EMAIL&&profile&&!profile.is_admin){
-  try{
-   var adm=await sb.from("profiles").update({is_admin:true}).eq("id",authUser.id).select("*").maybeSingle();
-   if(adm.data)profile=adm.data;
-  }catch(e){console.warn("Admin flag could not be set:",e)}
- }
+ /* Admin flag is set only from the Supabase dashboard, never by the app. */
  upsertUser(mapProfile(profile));
  if(DB.lastRealUser!==authUser.id){
   DB.lastRealUser=authUser.id;DB.messages={};DB.groupMessages={};DB.friendships=[];DB.requests=[];
