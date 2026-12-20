@@ -52,3 +52,15 @@ No website can be made impossible to hack. The goal is strong layers:
 confirmed email, RLS, protected privilege columns, CSP, pinned library
 code, MFA on owner accounts, and quick recovery (Supabase backups and
 the ability to ban accounts and rotate keys).
+
+## Auth email redirects (20 Dec 2026)
+
+Sanewise and JBLINK share this Supabase project. Signup/resend in both apps
+now pass an explicit `emailRedirectTo` (Sanewise:
+`https://evansdevhq.github.io/sanewise/`, JBLINK:
+`https://evansdevhq.github.io/jblink/`) instead of falling back to the
+default `localhost:3000` Site URL. Dashboard → Authentication → URL
+Configuration must still be set: Site URL
+`https://evansdevhq.github.io/sanewise/`, Redirect URLs
+`https://evansdevhq.github.io/sanewise/**` and
+`https://evansdevhq.github.io/jblink/**`, localhost entries removed.

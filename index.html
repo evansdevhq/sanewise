@@ -747,7 +747,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2026.12.20-notifications";
+var APP_VERSION="2026.12.20-email-redirect";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -3284,7 +3284,7 @@ async function resendVerification(email,btn){
    return false;
   }
   if(btn){btn.disabled=true;btn.textContent="Sending…"}
-  var res=await withTimeout(sb.auth.resend({type:"signup",email:email}),20000);
+  var res=await withTimeout(sb.auth.resend({type:"signup",email:email,options:{emailRedirectTo:"https://evansdevhq.github.io/sanewise/"}}),20000);
   if(res.error){
    var msg=/rate|too many|seconds/i.test(res.error.message)
     ? "Too many requests. Please wait a few minutes, then try again."
@@ -4813,7 +4813,7 @@ document.addEventListener("submit",async function(e){
   }
   setAuthBusy(true,"Creating your account…");
   if(await withTimeout(usernameTaken(username,null),15000)){ui.regErr.username="@"+username+" is taken. Try another.";render();return}
-  var res2=await withTimeout(sb.auth.signUp({email:email,password:pass2,options:{data:{username:username,full_name:name}}}),25000);
+  var res2=await withTimeout(sb.auth.signUp({email:email,password:pass2,options:{emailRedirectTo:"https://evansdevhq.github.io/sanewise/",data:{username:username,full_name:name}}}),25000);
   if(res2.error){
    if(/already registered|already exists/i.test(res2.error.message))ui.regErr.email="An account with this email already exists. Log in instead.";
    else if(/password/i.test(res2.error.message))ui.regErr.pass=res2.error.message;
