@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /sanewise/
+
+Sitemap: https://evansdevhq.github.io/sanewise/sitemap.xml
