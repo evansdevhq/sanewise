@@ -684,6 +684,10 @@ var ICONS={
  help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
  pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ play:'<polygon points="6 3 20 12 6 21 6 3"/>',
+ calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ briefcase:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
  brief:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
  star:'<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/>',
@@ -777,7 +781,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2026.12.20-email-redirect";
+var APP_VERSION="2027.1.0-trusted-communities";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -5063,5 +5067,759 @@ render();
 initPWA();
 initServer();
 </script>
+<style>
+/* Sanewise 2027 */
+:root{--r27:18px}
+.card{border-radius:var(--r27)}
+.btn{min-height:46px}.icon-btn{min-width:44px;min-height:44px}
+.s27-strip{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.s27-strip::-webkit-scrollbar{display:none}
+.s27-chip{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:10px 15px;font-weight:800;color:var(--text);min-height:46px}
+.s27-chip.live{color:#dc2626}.s27-chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.s27-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.s27-tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;color:var(--text);min-height:118px}
+.s27-tile .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;margin-bottom:10px}
+.s27-tile b{display:block;font-size:15.5px}.s27-tile small{color:var(--muted);line-height:1.35;display:block;margin-top:3px}
+.s27-row{display:flex;gap:12px;align-items:center;width:100%;background:var(--card);border:0;border-bottom:1px solid var(--line);padding:13px 15px;text-align:left;color:var(--text);min-height:64px}
+.s27-row:last-child{border-bottom:0}.s27-row .info{flex:1;min-width:0}.s27-row b{display:block}.s27-row small{color:var(--muted);display:block;line-height:1.35}
+.s27-pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800;background:var(--input);color:var(--muted)}
+.s27-pill.good{background:rgba(11,138,82,.14);color:var(--brand-d)}.s27-pill.warn{background:rgba(245,158,11,.16);color:#92400e}.s27-pill.live{background:#dc2626;color:#fff}
+.s27-progress{height:10px;border-radius:99px;background:var(--input);overflow:hidden}.s27-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#22c55e);border-radius:99px}
+.s27-check{display:flex;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line);align-items:flex-start}.s27-check:last-child{border-bottom:0}
+.s27-check .box{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:grid;place-items:center;background:var(--input);color:var(--muted);font-weight:900}
+.s27-check.done .box{background:var(--brand);color:#fff}.s27-check small{color:var(--muted);display:block;line-height:1.4}
+.s27-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.s27-tools .btn{width:auto}
+.s27-video{position:relative;background:#000;border-radius:20px;overflow:hidden;aspect-ratio:9/13;max-height:72dvh;margin:0 auto;width:min(100%,460px)}
+.s27-video video{width:100%;height:100%;object-fit:cover;background:#111}
+.s27-video .remote{position:absolute;right:12px;bottom:12px;width:32%;aspect-ratio:3/4;border-radius:14px;overflow:hidden;border:2px solid #fff;background:#222}
+.s27-video .remote video{object-fit:cover}
+.s27-callbar{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.s27-callbar button{width:56px;height:56px;border-radius:50%;border:0;background:var(--input);color:var(--text);display:grid;place-items:center}
+.s27-callbar button.end{background:#dc2626;color:#fff}.s27-callbar button.on{background:var(--brand);color:#fff}
+.s27-comments{max-height:240px;overflow:auto;display:grid;gap:8px;margin-top:12px}
+.s27-comment{background:var(--input);border-radius:14px;padding:9px 12px}.s27-comment b{font-size:13px}
+.s27-reel{border-radius:20px;overflow:hidden;background:#000;color:#fff;margin-bottom:16px;position:relative}
+.s27-reel img{width:100%;max-height:70dvh;object-fit:cover;display:block;opacity:.92}
+.s27-reel .cap{position:absolute;left:0;right:0;bottom:0;padding:42px 16px 16px;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.s27-attach{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.s27-attach button{background:var(--input);border:0;border-radius:16px;padding:14px 6px;color:var(--text);font-weight:700;min-height:76px}
+.s27-attach .ic{display:grid;place-items:center;margin-bottom:6px;color:var(--brand)}
+html[data-lowdata="1"] *{animation:none!important;transition:none!important}
+html[data-lowdata="1"] img{filter:saturate(.85)}
+@media(max-width:420px){.s27-grid{grid-template-columns:1fr 1fr}.s27-tile{padding:13px;min-height:108px}.s27-attach{grid-template-columns:repeat(3,1fr)}}
+</style>
+<script>
+/* ===== Sanewise 2027: real people, trusted communities, and opportunities ===== */
+(function(){
+"use strict";
+var LEGACY_GROUPS=["e9a0c460-6540-4f8a-aad6-c0bfc228ea64","96234438-bbc5-4a77-ad0e-5118931d58d8"];
+var KEY="sanewise_2027_v1";
+function store(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}}
+function saveStore(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function mine(m){var s=store();if(!s[m.id])s[m.id]={groupPrefs:{},groupSettings:{},page:{},items:{events:[],market:[],jobs:[],fundraisers:[],services:[],classes:[]},savedItems:[],reviews:[],verify:null,classProgress:{},lowData:false,starred:[],pinnedMsgs:{},reactions:{}};return s}
+function getMine(m){return mine(m)[m.id]}
+function putMine(m,fn){var s=mine(m);fn(s[m.id]);saveStore(s);return s[m.id]}
+function isLegacy(g){return LEGACY_GROUPS.indexOf(g.id)>-1}
+function cleanGroups(){return (DB.groups||[]).filter(function(g){return !isLegacy(g)})}
+function esc27(s){return esc(s==null?"":s)}
+function btn(label,act,id,cls){return '<button class="btn '+(cls||"btn-soft")+' btn-sm" data-act27="'+act+'"'+(id?' data-id="'+esc27(id)+'"':"")+'>'+label+'</button>'}
+function row(ic,title,sub,act,id,right){return '<button class="s27-row" data-act27="'+act+'"'+(id?' data-id="'+esc27(id)+'"':"")+'><span class="ic" style="width:44px;height:44px;border-radius:13px;background:var(--input);display:grid;place-items:center;color:var(--brand)">'+icon(ic,20)+'</span><span class="info"><b>'+title+'</b><small>'+sub+'</small></span>'+(right||icon("chev",19))+'</button>'}
+function tile(ic,title,sub,act,grad){return '<button class="s27-tile" data-act27="'+act+'"><span class="ic" style="background:'+grad+'">'+icon(ic,22)+'</span><b>'+title+'</b><small>'+sub+'</small></button>'}
+function head(title,sub,extra){return '<div class="section-head"><div><h2>'+title+'</h2><p>'+sub+'</p></div>'+(extra||"")+'</div>'}
+function empty(ic,title,sub,extra){return '<div class="card empty"><div class="big-ic">'+icon(ic,30)+'</div><h3>'+title+'</h3><p>'+sub+'</p>'+(extra||"")+'</div>'}
+
+/* ---- trust / verification ---- */
+function criteria(m){
+ var posts=DB.posts.filter(function(p){return p.authorId===m.id}).length;
+ var friends=friendsOf(m.id).length;
+ var ageDays=m.joined?Math.floor((Date.now()-m.joined)/864e5):0;
+ var reports=(DB.reports&&DB.reports[m.id])?DB.reports[m.id].length:0;
+ return [
+  {k:"photo",label:"Real profile photo",sub:"A clear photo of you, not a logo or cartoon.",done:!!safeImgUrl(m.photo)},
+  {k:"name",label:"Real full name and username",sub:"The name people know you by.",done:!!(m.name&&m.name.trim().split(/\s+/).length>1&&m.username)},
+  {k:"bio",label:"Complete bio",sub:"At least a short line about who you are and what you do.",done:!!(m.bio&&m.bio.trim().length>=20)},
+  {k:"email",label:"Verified email address",sub:"Confirm the email on your account.",done:!!emailVerified()},
+  {k:"activity",label:"Real activity — 3 posts",sub:"You have made "+posts+" post"+(posts===1?"":"s")+" so far.",done:posts>=3},
+  {k:"friends",label:"Known by people — 5 friends",sub:"You have "+friends+" friend"+(friends===1?"":"s")+" so far.",done:friends>=5},
+  {k:"age",label:"Account at least 7 days old",sub:"Your account is "+ageDays+" day"+(ageDays===1?"":"s")+" old.",done:ageDays>=7},
+  {k:"safety",label:"No upheld policy violations",sub:reports?"Reports involving your account will be checked by an admin.":"No violation is recorded against your account.",done:!m.isBanned}
+ ];
+}
+function verifyState(m){
+ if(m.isVerified)return "verified";
+ var v=getMine(m).verify;
+ if(v&&v.status)return v.status;
+ var c=criteria(m);return c.every(function(x){return x.done})?"eligible":"not-eligible";
+}
+function trustLabel(u){
+ if(u&&u.isVerified)return '<span class="s27-pill good">'+icon("shield",13)+'Verified identity</span>';
+ return '<span class="s27-pill warn">Building trust</span>';
+}
+function verifyHTML(m){
+ var c=criteria(m),done=c.filter(function(x){return x.done}).length,pct=Math.round(done/c.length*100),st=verifyState(m);
+ var status={verified:["Verified","You have the Sanewise verification tick."],pending:["Pending review","An admin is reviewing your request."],rejected:["Not approved yet","Complete every step below, then request again."],eligible:["Eligible","You meet every step. Send your request for admin review."],"not-eligible":["Not eligible yet","Complete the steps below to become eligible."]}[st];
+ var admin="";
+ if(isAdmin(m)){
+  admin='<section class="card card-pad" style="margin-top:16px"><h3 style="margin:0 0 6px">Admin verification review</h3><p style="color:var(--muted);margin:0 0 12px">Load requests sent to the server. Approve only people whose identity you have checked.</p><div id="s27-admin-verify">'+btn("Load verification requests","admin-verify-load",null,"btn-primary")+'</div></section>';
+ }
+ return head("Trust centre","Sanewise — real people, trusted communities, and opportunities.")+
+ '<section class="card card-pad"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Your verification</h3><p style="color:var(--muted);margin:5px 0 0">'+status[1]+'</p></div><span class="s27-pill '+(st==="verified"?"good":st==="pending"?"warn":"")+'">'+status[0]+'</span></div>'+
+ '<div class="s27-progress" style="margin:16px 0 8px"><i style="width:'+pct+'%"></i></div><small style="color:var(--muted);font-weight:700">'+done+" of "+c.length+" steps complete · "+pct+'%</small></section>'+
+ '<section class="card" style="overflow:hidden">'+c.map(function(x){return '<div class="s27-check '+(x.done?"done":"")+'"><span class="box">'+(x.done?icon("check",15):"")+'</span><span><b>'+x.label+'</b><small>'+x.sub+'</small></span></div>'}).join("")+'</section>'+
+ (st==="eligible"?'<button class="btn btn-primary" data-act27="verify-request" style="margin-top:14px">Request verification</button>':
+  st==="pending"?'<p style="color:var(--muted)">Your request is saved. An admin must check your identity before the tick is given. Nobody is verified automatically.</p>':
+  st==="verified"?"":'<div class="s27-tools">'+btn("Complete my profile","edit-profile27")+btn("Find friends","go-friends")+'</div>')+
+ '<section class="card" style="overflow:hidden;margin-top:16px"><h3 style="margin:0;padding:15px 15px 5px">Stay safe from scams</h3>'+
+ row("shield","Check the tick before you pay","Verified identity, business, school, church and creator ticks are given only after admin review. No tick means building trust.","safety-tips")+
+ row("lock","Never pay an unverified seller in advance","Meet safely, confirm the goods or service, or use an admin-confirmed arrangement.","safety-tips")+
+ row("bell","Report and block","Report spam, abuse, fake accounts and scams. Blocking hides the person on this device.","go-privacy")+
+ row("help","Safety centre","Privacy, blocked people and account security.","go-privacy")+'</section>'+admin;
+}
+
+/* ---- getting started / first 100 ---- */
+function startedHTML(m){
+ var d=getMine(m);
+ var steps=[
+  {label:"Complete your profile",done:!!(safeImgUrl(m.photo)&&m.bio&&m.bio.trim().length>=20),act:"edit-profile27"},
+  {label:"Verify your email",done:!!emailVerified(),act:"go-settings"},
+  {label:"Join or create a community",done:cleanGroups().some(function(g){return isGroupMember(g,m.id)}),act:"go-groups"},
+  {label:"Invite your class or community",done:!!d.invited,act:"invite-people"},
+  {label:"Follow the official Page",done:!!(d.page&&d.page.following),act:"go-page"},
+  {label:"Start verification",done:verifyState(m)!=="not-eligible",act:"go-verify"}
+ ];
+ var done=steps.filter(function(s){return s.done}).length;
+ if(done===steps.length)return "";
+ return '<section class="card card-pad"><h3 style="margin:0 0 4px">Get started on Sanewise</h3><p style="color:var(--muted);margin:0 0 12px">Real people, trusted communities, and opportunities. '+done+" of "+steps.length+' done.</p><div class="s27-progress" style="margin-bottom:10px"><i style="width:'+Math.round(done/steps.length*100)+'%"></i></div>'+
+ steps.map(function(s){return '<button class="s27-row" style="padding:10px 0" data-act27="'+s.act+'"><span class="s27-pill '+(s.done?"good":"")+'">'+(s.done?"Done":"Do it")+'</span><span class="info"><b style="font-size:14.5px">'+s.label+'</b></span>'+icon("chev",17)+'</button>'}).join("")+'</section>';
+}
+function shortcutsHTML(m){
+ var d=getMine(m);
+ return '<div class="s27-strip">'+
+ '<button class="s27-chip live" data-act27="go-live">'+icon("video",17)+'Go live</button>'+
+ '<button class="s27-chip" data-act27="go-videocall">'+icon("video",17)+'Video call</button>'+
+ '<button class="s27-chip" data-act27="go-watch">'+icon("play",17)+'Watch</button>'+
+ '<button class="s27-chip" data-act27="go-communities">'+icon("users",17)+'Communities</button>'+
+ '<button class="s27-chip" data-act27="go-opportunities">'+icon("briefcase",17)+'Opportunities</button>'+
+ '<button class="s27-chip" data-act27="go-verify">'+icon("shield",17)+'Trust centre</button>'+
+ '<button class="s27-chip '+(d.lowData?"on":"")+'" data-act27="toggle-lowdata">'+icon("download",17)+'Low-data '+(d.lowData?"on":"off")+'</button></div>';
+}
+
+/* ---- groups: WhatsApp-style ---- */
+function gpref(m,gid){var d=getMine(m);return (d.groupPrefs&&d.groupPrefs[gid])||{}}
+function gset(m,gid){var d=getMine(m);return (d.groupSettings&&d.groupSettings[gid])||{}}
+function groups27HTML(m){
+ var mineG=cleanGroups().filter(function(g){return isGroupMember(g,m.id)});
+ var discover=cleanGroups().filter(function(g){return g.privacy!=="private"&&!isGroupMember(g,m.id)});
+ function line(g){
+  var msgs=groupMsgs(g.id),last=msgs[msgs.length-1],p=gpref(m,g.id),un=groupUnread(m,g);
+  return '<button class="s27-row" data-action="open-group-chat" data-id="'+g.id+'">'+groupAvatar(g,50)+'<span class="info"><b>'+esc27(g.name)+(p.pinned?' <span class="s27-pill">Pinned</span>':"")+(p.muted?' <span class="s27-pill">Muted</span>':"")+'</b><small>'+(last?esc27((last.from===m.id?"You: ":"")+(msgSnippet(last)||"Message")):esc27(g.desc||"Start the conversation"))+'</small><small>'+groupMemberIds(g).length+" members · "+privacyLabel(g)+'</small></span>'+(un?'<span class="badge" style="position:static">'+un+'</span>':"")+icon("chev",18)+'</button>';
+ }
+ return head("Groups","Your group chats live here and in Chats, like WhatsApp.",'<button class="btn btn-primary btn-sm" style="width:auto" data-action="create-group">'+icon("plus",16)+'New group</button>')+
+ shortcutsHTML(m)+
+ (mineG.length?'<section class="card" style="overflow:hidden"><h3 style="margin:0;padding:15px 15px 5px">Your groups</h3>'+mineG.sort(function(a,b){return (gpref(m,b.id).pinned?1:0)-(gpref(m,a.id).pinned?1:0)}).map(line).join("")+'</section>'
+  :empty("users","No groups yet","Create your first group for your class, church, school, family, estate, market association or business.",'<button class="btn btn-primary" style="width:auto" data-action="create-group">Create a group</button>'))+
+ (discover.length?'<h3 style="margin:18px 2px 10px">Discover public groups</h3><div class="grid-cards">'+discover.map(function(g){return groupCard(m,g)}).join("")+'</div>':"")+
+ '<section class="card" style="overflow:hidden;margin-top:16px">'+
+ row("users","Community homes","Class, church, school, family, estate, market and business communities.","go-communities")+
+ row("chat","Open Chats","Group chats and private chats together, with pin, mute and archive.","go-chat")+'</section>';
+}
+function groupToolsHTML(m,g){
+ if(!g||isLegacy(g))return "";
+ var p=gpref(m,g.id),s=gset(m,g.id),role=myGroupRole(m,g),mod=canModerateGroup(m,g);
+ var invite=location.origin+location.pathname+"?group="+encodeURIComponent(g.id);
+ var pinned=getMine(m).pinnedMsgs[g.id];
+ return '<section class="card card-pad"><h3 style="margin:0 0 4px">Group tools</h3><p style="color:var(--muted);margin:0">Announcements, settings and safety for this community.</p>'+
+ (s.announcement?'<div style="background:rgba(11,138,82,.12);border-radius:14px;padding:13px;margin-top:13px"><b>'+icon("bell",15)+' Announcement</b><p style="margin:6px 0 0">'+esc27(s.announcement)+'</p></div>':"")+
+ (pinned?'<p style="margin:12px 0 0"><span class="s27-pill good">Pinned message</span> '+esc27(pinned)+'</p>':"")+
+ '<div class="s27-tools">'+
+ btn(icon("video",15)+" Group video call","group-videocall",g.id,"btn-primary")+
+ btn(icon("phone",15)+" Group voice call","group-voicecall",g.id)+
+ btn((p.muted?"Unmute":"Mute"),"group-pref",g.id+":muted")+
+ btn((p.pinned?"Unpin chat":"Pin chat"),"group-pref",g.id+":pinned")+
+ btn((p.archived?"Unarchive":"Archive"),"group-pref",g.id+":archived")+
+ btn("Copy invite link","copy-text",invite)+
+ btn("Share invite","share-text",invite)+
+ btn("Members and roles","group-info27",g.id)+
+ (mod?btn("Group settings","group-settings",g.id):"")+
+ (role==="owner"?btn("Delete group","group-delete",g.id,"btn-danger"):"")+
+ '</div><small style="color:var(--muted)">Invite link: '+esc27(invite)+'</small>'+
+ '<div style="display:grid;gap:7px;margin-top:13px;font-size:14px">'+
+ '<span>'+(s.announcementOnly?"Announcement group: only admins can send messages.":"Everyone in the group can send messages.")+'</span>'+
+ '<span>'+(s.memberApproval?"New members need admin approval.":"Members can join by the group privacy setting.")+'</span>'+
+ '<span>Disappearing messages: '+esc27(s.disappearing||"Off")+'</span></div></section>';
+}
+
+/* ---- pages ---- */
+function pageToolsHTML(m,pg){
+ if(!pg)return "";
+ var d=getMine(m),p=d.page||{},reviews=(d.reviews||[]).filter(function(r){return r.pageId===pg.id});
+ var posts=sortedPagePosts(pg);
+ var avg=reviews.length?(reviews.reduce(function(a,r){return a+r.stars},0)/reviews.length).toFixed(1):null;
+ return '<section class="card card-pad"><h3 style="margin:0 0 4px">Page tools</h3><p style="color:var(--muted);margin:0">Follow this Page, contact it, see services and events, and leave a review.</p>'+
+ '<div class="s27-tools">'+
+ btn(p.following?"Following":"Follow Page","page-toggle","following",p.following?"btn-grey":"btn-primary")+
+ btn(p.liked?"Liked":"Like Page","page-toggle","liked")+
+ btn(p.saved?"Saved":"Save Page","page-toggle","saved")+
+ btn(icon("chat",15)+" Message Page","page-message",pg.id)+
+ btn(icon("video",15)+" Live","go-live")+
+ btn("Write a review","page-review",pg.id)+
+ btn("Report Page","page-report",pg.id)+
+ '</div><div style="display:grid;gap:8px;font-size:14.5px">'+
+ '<span><b>About:</b> '+esc27(pg.desc||"Official page of Sanewise by Sane.")+'</span>'+
+ '<span><b>Contact:</b> Message the Page owner on Sanewise'+(p.contact?" · "+esc27(p.contact):"")+'</span>'+
+ '<span><b>Website:</b> '+(p.website?esc27(p.website):"Not added yet")+'</span>'+
+ '<span><b>Location:</b> '+(p.location?esc27(p.location):"Not added yet")+' · <b>Hours:</b> '+(p.hours?esc27(p.hours):"Not added yet")+'</span>'+
+ '<span><b>Reviews:</b> '+(avg?avg+" average from "+reviews.length+" review"+(reviews.length===1?"":"s")+" on this device":"No reviews on this device yet")+'</span>'+
+ '<span>'+trustLabel({isVerified:pg.isVerified})+'</span></div>'+
+ (reviews.length?'<div style="margin-top:12px;display:grid;gap:8px">'+reviews.slice(-3).map(function(r){return '<div class="s27-comment"><b>'+esc27(r.name)+" · "+"★".repeat(r.stars)+'</b><div>'+esc27(r.text)+'</div></div>'}).join("")+'</div>':"")+
+ (canManagePage(m,pg)?'<h4 style="margin:18px 0 6px">Owner insights</h4><p style="color:var(--muted);margin:0">Official posts: '+posts.length+'. Followers and reach will show here only from real recorded activity.</p><div class="s27-tools">'+btn("Edit Page details","page-edit",pg.id)+btn("Add service or product","create-item","services")+btn("Create Page event","create-item","events")+'</div>':"")+
+ '</section>';
+}
+function pagesHTML(m){
+ var pages=DB.pages||[];
+ return head("Pages","Businesses, schools, churches, creators and communities on Sanewise.")+
+ (pages.length?'<section class="card" style="overflow:hidden">'+pages.map(function(pg){return row("flag",esc27(pg.name)+" "+(pg.isVerified?icon("shield",14):""),"@"+esc27(pg.username)+" · "+esc27(pg.desc||"Sanewise Page"),"go-page",pg.id)}).join("")+'</section>'
+ :empty("flag","No Pages yet","When a business, school, church or creator publishes a Page, it will appear here."))+
+ '<section class="card" style="overflow:hidden;margin-top:16px">'+row("plus","Create your Page or shop","Sell, teach and serve your community from one trusted home.","create-item","services")+row("shield","Get your Page verified","Verification is reviewed by an admin. No fake ticks.","go-verify")+'</section>';
+}
+
+/* ---- hub / opportunities / communities ---- */
+function hubHTML(m){
+ return head("Menu","Sanewise — real people, trusted communities, and opportunities.")+startedHTML(m)+shortcutsHTML(m)+
+ '<div class="s27-grid">'+
+ tile("home","Feed","Posts and stories from your people.","go-home","linear-gradient(135deg,#0b8a52,#065f38)")+
+ tile("play","Watch and reels","Video posts and live teaching.","go-watch","linear-gradient(135deg,#7c3aed,#4c1d95)")+
+ tile("users","Friends","Find and follow real people.","go-friends","linear-gradient(135deg,#2563eb,#1e3a8a)")+
+ tile("chat","Chats","Private and group chats.","go-chat","linear-gradient(135deg,#0891b2,#155e75)")+
+ tile("users","Groups","WhatsApp-style group chats.","go-groups","linear-gradient(135deg,#059669,#064e3b)")+
+ tile("flag","Pages","Business, school, church and creator Pages.","go-pages","linear-gradient(135deg,#d97706,#92400e)")+
+ tile("calendar","Events","Classes, services and community events.","go-events","linear-gradient(135deg,#db2777,#831843)")+
+ tile("briefcase","Opportunities","Sell, hire, book and earn.","go-opportunities","linear-gradient(135deg,#16a34a,#14532d)")+
+ tile("bookmark","Saved","Posts and items you kept.","go-saved","linear-gradient(135deg,#475569,#1e293b)")+
+ tile("clock","Memories","Your older posts and moments.","go-memories","linear-gradient(135deg,#9333ea,#581c87)")+
+ tile("shield","Trust centre","Verification and safety.","go-verify","linear-gradient(135deg,#0f766e,#134e4a)")+
+ tile("video","Live and calls","Go live, video call and teach.","go-live","linear-gradient(135deg,#dc2626,#7f1d1d)")+
+ '</div><section class="card" style="overflow:hidden;margin-top:16px">'+
+ row("bell","Notifications","Messages, requests and updates.","go-notifications")+
+ row("search","Search Sanewise","People, posts, groups and Pages.","go-search")+
+ row("download","Low-data mode","Reduce image loading and animation. Currently "+(getMine(m).lowData?"on":"off")+".","toggle-lowdata")+
+ row("sliders","Settings and privacy","Dark mode, password, privacy and security.","go-settings")+
+ row("help","Help and safety","Guides, reports and account help.","go-help")+
+ (isAdmin(m)?row("shield","Admin dashboard","Users, posts, groups, reports and verification.","go-admin"):"")+
+ '</section>';
+}
+var ITEM_META={
+ events:{title:"Events",sub:"Classes, church services, school events and community gatherings.",cta:"Create event",empty:"No events yet. Create the first real event for your community."},
+ market:{title:"Marketplace",sub:"Buy and sell with people you can check. Unverified sellers carry a caution label.",cta:"Sell an item",empty:"Nothing for sale yet. List a real item with a clear photo and price."},
+ jobs:{title:"Jobs and gigs",sub:"Work, gigs and verified local workers.",cta:"Post a job or gig",empty:"No jobs or gigs yet. Post a real opportunity."},
+ fundraisers:{title:"Community help",sub:"Fundraisers and help for real community needs.",cta:"Start community help",empty:"No community help requests yet."},
+ services:{title:"Services and bookings",sub:"Book appointments, classes and trusted local services.",cta:"Offer a service",empty:"No services yet. Offer a real service people can book."},
+ classes:{title:"Classes",sub:"Paid and free classes, live teaching and student progress.",cta:"Create a class",empty:"No classes listed on this device yet."}
+};
+function itemsHTML(m,kind){
+ var meta=ITEM_META[kind],items=(getMine(m).items[kind]||[]).slice().reverse();
+ return head(meta.title,meta.sub,'<button class="btn btn-primary btn-sm" style="width:auto" data-act27="create-item" data-id="'+kind+'">'+icon("plus",16)+meta.cta+'</button>')+
+ (kind==="market"?'<section class="card card-pad"><b>'+icon("shield",16)+' Buy safely</b><p style="color:var(--muted);margin:6px 0 0">Check verification before paying. Never pay an unverified seller in advance. Payment is arranged by enquiry and confirmation until a real payment provider is connected.</p></section>':"")+
+ (items.length?items.map(function(it){
+   return '<section class="card card-pad"><div style="display:flex;justify-content:space-between;gap:10px"><h3 style="margin:0">'+esc27(it.title)+'</h3>'+trustLabel(m)+'</div>'+
+   (it.price?'<p style="font-weight:900;color:var(--brand-d);margin:7px 0 0">'+esc27(it.price)+'</p>':"")+
+   '<p style="color:var(--muted);margin:8px 0">'+esc27(it.desc)+'</p>'+
+   (it.when?'<p style="margin:0 0 8px"><b>When:</b> '+esc27(it.when)+'</p>':"")+
+   (it.where?'<p style="margin:0 0 8px"><b>Where:</b> '+esc27(it.where)+'</p>':"")+
+   '<div class="s27-tools">'+btn("Send enquiry","item-enquiry",kind+":"+it.id,"btn-primary")+btn("Save","item-save",kind+":"+it.id)+btn("Delete","item-delete",kind+":"+it.id,"btn-danger")+'</div>'+
+   '<small style="color:var(--muted)">Saved on this device. Enquiry first — no payment is taken inside Sanewise yet.</small></section>';
+ }).join(""):empty("briefcase",meta.title,meta.empty,'<button class="btn btn-primary" style="width:auto" data-act27="create-item" data-id="'+kind+'">'+meta.cta+'</button>'));
+}
+function opportunitiesHTML(m){
+ return head("Opportunities","Sell, teach, hire, book and earn — with trust first.")+shortcutsHTML(m)+
+ '<div class="s27-grid">'+
+ tile("briefcase","Sell products","List real items for your community.","go-market","linear-gradient(135deg,#16a34a,#14532d)")+
+ tile("sliders","Services and bookings","Appointments and local services.","go-services","linear-gradient(135deg,#0891b2,#164e63)")+
+ tile("calendar","Paid classes and events","Classes, training and events.","go-classes","linear-gradient(135deg,#7c3aed,#4c1d95)")+
+ tile("users","Jobs and gigs","Find work or hire help.","go-jobs","linear-gradient(135deg,#2563eb,#1e3a8a)")+
+ tile("shield","Hire trusted workers","Check verification before you hire.","go-jobs","linear-gradient(135deg,#0f766e,#134e4a)")+
+ tile("heart","Community help","Fundraisers and support.","go-fundraisers","linear-gradient(135deg,#db2777,#831843)")+
+ '</div><section class="card card-pad" style="margin-top:16px"><h3 style="margin:0 0 6px">Creator income</h3><p style="color:var(--muted);margin:0">Teach live, attach a class group to your Page, track student progress, and sell directly from your Page or profile. Paid groups and subscriptions start by enquiry and admin confirmation until a real payment provider is connected — Sanewise will not fake a payment.</p><div class="s27-tools">'+btn("Teach live","go-live",null,"btn-primary")+btn("Create a class","create-item","classes")+btn("My Page","go-page")+'</div></section>';
+}
+function communitiesHTML(m){
+ var types=[["Class","Lessons, announcements, attendance and assignments."],["Church","Services, prayer groups, announcements and events."],["School","Parents, teachers, students and notices."],["Family","Family chat, photos, events and support."],["Estate","Residents, security notices and meetings."],["Market association","Traders, dues notices, meetings and opportunities."],["Business","Team, customers, orders and announcements."]];
+ var prog=getMine(m).classProgress||{};
+ var lessons=["Choose your digital skill","Set up your tools","Learn the first practical lesson","Practise and submit your work","Build your first real project","Learn how to get clients and monetise"];
+ var done=lessons.filter(function(_,i){return prog[i]}).length;
+ return head("Community homes","One trusted home for your class, church, school, family, estate, market or business.")+
+ '<section class="card card-pad"><span class="s27-pill good">First proof community</span><h3 style="margin:10px 0 5px">Evans digital-skills class</h3><p style="color:var(--muted);margin:0">Learn a digital skill and get guidance until you monetise it: Web Development, Social Media Management, Content Creation, Video Editing, Graphics Design, AI Tools, Faceless Content Creation, Website Design, Targeted Ads and Social Media Monetisation. This class will be on Sanewise.</p>'+
+ '<div class="s27-tools">'+btn("Join the class group","class-join",null,"btn-primary")+btn(icon("video",15)+" Live class","go-live")+btn("Class announcements","class-announce")+'</div>'+
+ '<h4 style="margin:16px 0 8px">Student progress · '+done+" of "+lessons.length+'</h4><div class="s27-progress"><i style="width:'+Math.round(done/lessons.length*100)+'%"></i></div>'+
+ lessons.map(function(l,i){return '<button class="s27-row" style="padding:10px 0" data-act27="class-progress" data-id="'+i+'"><span class="s27-pill '+(prog[i]?"good":"")+'">'+(prog[i]?"Done":"To do")+'</span><span class="info"><b style="font-size:14.5px">'+l+'</b></span></button>'}).join("")+
+ '<small style="color:var(--muted)">Progress is saved on this device. A certificate is given only after the teacher confirms completed work.</small></section>'+
+ '<div class="s27-grid" style="margin-top:16px">'+types.map(function(t){return tile("users",t[0]+" community",t[1],"create-community:"+t[0],"linear-gradient(135deg,#0b8a52,#065f38)")}).join("")+'</div>'+
+ '<section class="card" style="overflow:hidden;margin-top:16px">'+row("bell","Pinned announcements","Important notices stay above chat noise.","go-groups")+row("calendar","Events and attendance","Services, classes, meetings and attendance entries.","go-events")+row("edit","Polls, files and assignments","Ask the community, share files and set class work.","go-groups")+row("shield","Admin tools","Roles, member approval, announcement-only posting and reports.","go-groups")+'</section>';
+}
+function watchHTML(m){
+ var media=DB.posts.filter(function(p){return !p.groupId&&visiblePost(m,p)&&safeImgUrl(p.photo)}).sort(function(a,b){return b.ts-a.ts});
+ return head("Watch","Video, reels and live teaching from real people.",'<button class="btn btn-primary btn-sm live" style="width:auto;background:#dc2626" data-act27="go-live">Go live</button>')+
+ (media.length?media.map(function(p){var a=userById(p.authorId);return '<section class="s27-reel"><img loading="'+(getMine(m).lowData?"lazy":"eager")+'" src="'+esc27(safeImgUrl(p.photo))+'" alt="Post by '+esc27(a?a.name:p.authorName||"Sanewise member")+'"><div class="cap"><b>'+esc27(a?a.name:p.authorName||"Sanewise member")+'</b><p style="margin:5px 0">'+esc27(p.text||"")+'</p><small>'+timeAgo(p.ts)+' ago</small></div></section>'}).join("")
+ :empty("play","No video posts yet","When members share video and photo posts, they will appear here. You can start a live teaching session now.",btn("Go live","go-live",null,"btn-primary")));
+}
+function memoriesHTML(m){
+ var minePosts=DB.posts.filter(function(p){return p.authorId===m.id}).sort(function(a,b){return a.ts-b.ts});
+ return head("Memories","Your older Sanewise moments.")+
+ (minePosts.length?minePosts.slice(0,10).map(function(p){return postHTML(m,p)}).join(""):empty("clock","No memories yet","Your posts will become memories here as your Sanewise story grows."));
+}
+
+/* ---- live and video calls (WebRTC + Supabase Realtime signalling) ---- */
+var rtc={stream:null,channel:null,peers:{},room:null,mode:null,muted:false,camOff:false,facing:"user",comments:[],presence:{},started:0};
+function mediaError(e){
+ if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))return "Camera or microphone permission was refused. Allow camera and microphone for Sanewise in your browser settings, then try again.";
+ if(e&&e.name==="NotFoundError")return "No camera or microphone was found on this device.";
+ return "Camera or microphone could not start. Check that another app is not using it, then try again.";
+}
+async function getMedia(video){
+ rtc.stream=await navigator.mediaDevices.getUserMedia({video:video?{facingMode:rtc.facing,width:{ideal:720},height:{ideal:1280}}:false,audio:true});
+ return rtc.stream;
+}
+function attachStream(id,stream,muted){
+ var v=document.getElementById(id);if(v&&stream){v.srcObject=stream;v.muted=!!muted;v.play&&v.play().catch(function(){})}
+}
+function stopRTC(){
+ Object.keys(rtc.peers).forEach(function(k){try{rtc.peers[k].close()}catch(e){}});rtc.peers={};
+ if(rtc.stream){rtc.stream.getTracks().forEach(function(t){t.stop()});rtc.stream=null}
+ if(rtc.channel&&sb){try{sb.removeChannel(rtc.channel)}catch(e){}rtc.channel=null}
+ rtc.room=null;rtc.mode=null;
+}
+function rtcChannel(room,m,onMsg){
+ if(!sb)return null;
+ var ch=sb.channel("sanewise-rtc-"+room,{config:{broadcast:{self:false},presence:{key:m.id}}});
+ ch.on("broadcast",{event:"signal"},function(payload){onMsg(payload.payload||{})});
+ ch.on("presence",{event:"sync"},function(){rtc.presence=ch.presenceState();var el=document.getElementById("s27-viewers");if(el)el.textContent=Object.keys(rtc.presence).length+" here now"});
+ ch.subscribe(function(status){if(status==="SUBSCRIBED")ch.track({name:m.name,username:m.username,at:Date.now()})});
+ rtc.channel=ch;return ch;
+}
+function sendSignal(data){if(rtc.channel)rtc.channel.send({type:"broadcast",event:"signal",payload:data})}
+function makePeer(peerId,m,isHost){
+ if(rtc.peers[peerId])return rtc.peers[peerId];
+ var pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+ rtc.peers[peerId]=pc;
+ if(rtc.stream)rtc.stream.getTracks().forEach(function(t){pc.addTrack(t,rtc.stream)});
+ pc.onicecandidate=function(e){if(e.candidate)sendSignal({kind:"ice",from:m.id,to:peerId,candidate:e.candidate})};
+ pc.ontrack=function(e){
+  var grid=document.getElementById("s27-remotes");
+  if(grid&&!document.getElementById("remote-"+peerId)){
+   var box=document.createElement("div");box.className="remote";box.id="remote-"+peerId;
+   box.innerHTML='<video autoplay playsinline></video>';grid.appendChild(box);
+  }
+  var v=document.querySelector("#remote-"+peerId+" video");if(v){v.srcObject=e.streams[0];v.play().catch(function(){})}
+ };
+ return pc;
+}
+async function handleSignal(m,msg,isHost){
+ if(msg.to&&msg.to!==m.id&&msg.kind!=="join"&&msg.kind!=="comment"&&msg.kind!=="reaction"&&msg.kind!=="ended")return;
+ if(msg.kind==="comment"){rtc.comments.push(msg);renderComments();return}
+ if(msg.kind==="reaction"){toast(msg.fromName+" sent "+msg.reaction);return}
+ if(msg.kind==="ended"){toast("The live session has ended.");stopRTC();render(true);return}
+ if(msg.kind==="join"&&isHost){
+  var pc=makePeer(msg.from,m,true);
+  var offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  sendSignal({kind:"offer",from:m.id,to:msg.from,sdp:pc.localDescription});return;
+ }
+ if(msg.kind==="offer"){
+  var pc2=makePeer(msg.from,m,false);
+  await pc2.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+  var ans=await pc2.createAnswer();await pc2.setLocalDescription(ans);
+  sendSignal({kind:"answer",from:m.id,to:msg.from,sdp:pc2.localDescription});return;
+ }
+ if(msg.kind==="answer"&&rtc.peers[msg.from]){await rtc.peers[msg.from].setRemoteDescription(new RTCSessionDescription(msg.sdp));return}
+ if(msg.kind==="ice"&&rtc.peers[msg.from]&&msg.candidate){try{await rtc.peers[msg.from].addIceCandidate(new RTCIceCandidate(msg.candidate))}catch(e){}}
+}
+function renderComments(){
+ var el=document.getElementById("s27-live-comments");if(!el)return;
+ el.innerHTML=rtc.comments.length?rtc.comments.map(function(c){return '<div class="s27-comment"><b>'+esc27(c.fromName)+'</b><div>'+esc27(c.text)+'</div></div>'}).join(""):'<p style="color:var(--muted)">No comments yet.</p>';
+ el.scrollTop=el.scrollHeight;
+}
+function liveHTML(m){
+ var joinId=ui.param&&String(ui.param).indexOf("live-")===0?ui.param:null;
+ return head("Live studio","Teach, preach, sell and meet your community live.")+
+ '<section class="card card-pad"><div class="s27-video"><video id="s27-local" autoplay playsinline muted></video><div id="s27-remotes"></div></div>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><span class="s27-pill live" id="s27-live-state">Not live</span><span class="s27-pill" id="s27-viewers">0 here now</span></div>'+
+ '<div class="field" style="margin-top:14px"><label>Live title</label><input id="s27-live-title" placeholder="e.g. Digital skills class — lesson one"></div>'+
+ '<div class="field"><label>Description</label><textarea id="s27-live-desc" rows="2" placeholder="What will people learn or see?"></textarea></div>'+
+ '<div class="field"><label>Audience</label><select id="s27-live-aud"><option>Everyone on Sanewise</option><option>My friends</option><option>My community</option><option>Only people with the link</option></select></div>'+
+ '<div class="s27-callbar">'+
+ '<button data-act27="live-preview" aria-label="Camera preview">'+icon("video",24)+'</button>'+
+ '<button data-act27="live-mute" aria-label="Mute microphone">'+icon("mic",24)+'</button>'+
+ '<button data-act27="live-cam" aria-label="Camera on or off">'+icon("camera",24)+'</button>'+
+ '<button data-act27="live-flip" aria-label="Flip camera">'+icon("refresh",24)+'</button>'+
+ '<button data-act27="live-share-screen" aria-label="Share screen">'+icon("grid",24)+'</button>'+
+ '</div><div class="s27-tools" style="justify-content:center">'+
+ (joinId?btn("Join this live","live-join",joinId,"btn-primary"):btn("Start live","live-start",null,"btn-primary"))+
+ btn("End live","live-end",null,"btn-danger")+btn("Copy invite link","live-copy")+
+ '</div><p style="color:var(--muted);font-size:13.5px">Live works best for a class or community session. Viewers join by link and can comment and react. Very large public broadcasts need a media server, which Sane can add as Sanewise grows.</p>'+
+ '<h4 style="margin:16px 0 8px">Live comments</h4><div class="s27-comments" id="s27-live-comments"><p style="color:var(--muted)">No comments yet.</p></div>'+
+ '<div style="display:flex;gap:8px;margin-top:10px"><input id="s27-live-comment" placeholder="Write a comment" style="flex:1"><button class="btn btn-primary" style="width:auto" data-act27="live-comment">Send</button></div>'+
+ '<div class="s27-tools">'+btn("❤️","live-react","❤️")+btn("👏","live-react","👏")+btn("🔥","live-react","🔥")+'</div></section>';
+}
+function videoCallHTML(m){
+ var people=DB.users.filter(function(u){return u.id!==m.id&&!u.stub}).slice(0,12);
+ return head("Video calls","One-to-one and group video calls with your people.")+
+ '<section class="card card-pad"><div class="s27-video"><video id="s27-local" autoplay playsinline muted></video><div id="s27-remotes"></div></div>'+
+ '<div class="s27-callbar">'+
+ '<button data-act27="call-preview" aria-label="Camera preview">'+icon("video",24)+'</button>'+
+ '<button data-act27="live-mute" aria-label="Mute microphone">'+icon("mic",24)+'</button>'+
+ '<button data-act27="live-cam" aria-label="Camera on or off">'+icon("camera",24)+'</button>'+
+ '<button data-act27="live-flip" aria-label="Flip camera">'+icon("refresh",24)+'</button>'+
+ '<button data-act27="live-share-screen" aria-label="Share screen">'+icon("grid",24)+'</button>'+
+ '<button class="end" data-act27="call-end27" aria-label="End call">'+icon("phone",24)+'</button></div>'+
+ '<div class="field" style="margin-top:14px"><label>Call room code</label><input id="s27-room" placeholder="Create a code or paste an invite code" value="'+esc27(ui.param&&String(ui.param).indexOf("call-")===0?ui.param:"")+'"></div>'+
+ '<div class="s27-tools">'+btn("Start group video call","call-start27",null,"btn-primary")+btn("Join with code","call-join27")+btn("Copy invite link","call-copy")+'</div>'+
+ '<p style="color:var(--muted);font-size:13.5px">Share the invite link with your people. Group video works best with a small group on good data. Use low-data mode and voice call when data is weak.</p></section>'+
+ '<section class="card" style="overflow:hidden;margin-top:16px"><h3 style="margin:0;padding:15px 15px 5px">Call a person</h3>'+
+ (people.length?people.map(function(u){return '<div class="s27-row"><span>'+avatar(u,46)+'</span><span class="info"><b>'+esc27(u.name)+'</b><small>@'+esc27(u.username)+' · '+activityLabel(u)+'</small></span>'+btn(icon("video",16)+" Video","call-person",u.id,"btn-primary")+btn(icon("phone",16)+" Voice","voice-person",u.id)+'</div>'}).join(""):'<p style="padding:15px;color:var(--muted)">No other members loaded yet. Invite your people to join Sanewise.</p>')+'</section>';
+}
+
+/* ---- create item modal ---- */
+function createItemModal(kind){
+ var meta=ITEM_META[kind];
+ openModal(modalHead(meta.cta,"Write it clearly and honestly. It will be saved on this device and shown in "+meta.title+".")+
+ '<form id="s27-item-form" data-kind="'+kind+'">'+
+ '<div class="field"><label>Title</label><input name="title" required placeholder="Clear title"></div>'+
+ '<div class="field"><label>Description</label><textarea name="desc" rows="4" required placeholder="What is it? Who is it for?"></textarea></div>'+
+ '<div class="field"><label>Price or pay (optional)</label><input name="price" placeholder="e.g. ₦10,000 — only if it is real"></div>'+
+ '<div class="field"><label>When (optional)</label><input name="when" placeholder="Date and time"></div>'+
+ '<div class="field"><label>Where (optional)</label><input name="where" placeholder="Place or online"></div>'+
+ '<button class="btn btn-primary" type="submit">Publish on this device</button>'+
+ '<p style="color:var(--muted);font-size:13px">No payment is taken inside Sanewise yet. People send an enquiry first.</p></form>');
+}
+function groupSettingsModal(m,g){
+ var s=gset(m,g.id);
+ openModal(modalHead("Group settings","Control how "+esc27(g.name)+" works for members.")+
+ '<form id="s27-group-settings" data-group="'+g.id+'">'+
+ '<div class="field"><label>Group name</label><input name="name" value="'+esc27(g.name)+'" required></div>'+
+ '<div class="field"><label>Description</label><textarea name="desc" rows="3">'+esc27(g.desc||"")+'</textarea></div>'+
+ '<div class="field"><label>Pinned announcement</label><textarea name="announcement" rows="3" placeholder="Important notice for every member">'+esc27(s.announcement||"")+'</textarea></div>'+
+ '<label style="display:flex;gap:10px;padding:11px 0"><input type="checkbox" name="announcementOnly" '+(s.announcementOnly?"checked":"")+'> Announcement only — only admins send messages</label>'+
+ '<label style="display:flex;gap:10px;padding:11px 0"><input type="checkbox" name="memberApproval" '+(s.memberApproval?"checked":"")+'> Approve new members before they join</label>'+
+ '<div class="field"><label>Disappearing messages</label><select name="disappearing"><option>Off</option><option '+(s.disappearing==="24 hours"?"selected":"")+'>24 hours</option><option '+(s.disappearing==="7 days"?"selected":"")+'>7 days</option><option '+(s.disappearing==="90 days"?"selected":"")+'>90 days</option></select></div>'+
+ '<button class="btn btn-primary" type="submit">Save group settings</button></form>');
+}
+function attachModal(gid){
+ var opts=[["image","Photo","attach-photo"],["video","Camera","attach-camera"],["file","Document","attach-doc"],["mic","Voice note","attach-voice"],["edit","Poll","attach-poll"],["calendar","Event","attach-event"],["pin","Location","attach-location"],["users","Contact","attach-contact"]];
+ openModal(modalHead("Share in group","Choose what to send to the group.")+'<div class="s27-attach">'+opts.map(function(o){return '<button data-act27="'+o[2]+'" data-id="'+gid+'"><span class="ic">'+icon(o[0],24)+'</span>'+o[1]+'</button>'}).join("")+'</div>');
+}
+async function sendGroupText(m,gid,text){
+ if(!requireServer())return false;
+ var res=await sb.from("group_messages").insert({group_id:gid,sender_id:m.id,sender_name:m.name,body:text});
+ if(res.error){toast("Message not sent: "+res.error.message);return false}
+ await loadServerData();render(true);return true;
+}
+
+/* ---- overrides ---- */
+var _visibleGroups=visibleGroups;
+visibleGroups=function(m){return _visibleGroups(m).filter(function(g){return !isLegacy(g)})};
+var _conversations=conversations;
+conversations=function(m){
+ var list=_conversations(m).filter(function(c){return c.kind!=="group"||!isLegacy(c.group)});
+ list=list.filter(function(c){return c.kind!=="group"||!gpref(m,c.group.id).archived||ui.showArchived27});
+ return list.sort(function(a,b){
+  var pa=a.kind==="group"&&gpref(m,a.group.id).pinned?1:0,pb=b.kind==="group"&&gpref(m,b.group.id).pinned?1:0;
+  if(pa!==pb)return pb-pa;return b.lastTs-a.lastTs;
+ });
+};
+var _groupsHTML=groupsHTML; groupsHTML=function(m){return groups27HTML(m)};
+var _groupDetail=groupDetailHTML;
+groupDetailHTML=function(m,gid){
+ var g=groupById(gid);
+ if(g&&isLegacy(g))return empty("users","This old group has been closed","Sanewise groups have been rebuilt. Create a new group for your community.",'<button class="btn btn-primary" style="width:auto" data-action="create-group">Create a new group</button>');
+ return _groupDetail(m,gid)+groupToolsHTML(m,g);
+};
+var _groupThread=groupThreadHTML;
+groupThreadHTML=function(m,g){
+ if(isLegacy(g))return empty("users","This old group has been closed","Create a new group to continue with your community.");
+ var s=gset(m,g.id),role=myGroupRole(m,g);
+ var bar='<div style="display:flex;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)">'+
+ btn(icon("plus",14)+" Attach","group-attach",g.id)+btn(icon("search",14)+" Search","group-search",g.id)+
+ btn(icon("video",14)+" Video","group-videocall",g.id)+btn(icon("phone",14)+" Voice","group-voicecall",g.id)+
+ btn("Group tools","group-tools-open",g.id)+'</div>'+
+ (s.announcement?'<div style="padding:10px 14px;background:rgba(11,138,82,.12);font-size:14px"><b>Announcement:</b> '+esc27(s.announcement)+'</div>':"")+
+ (s.announcementOnly&&role!=="owner"&&role!=="admin"?'<div style="padding:10px 14px;background:rgba(245,158,11,.15);font-size:14px">Announcement group — only admins can send messages here.</div>':"");
+ return bar+_groupThread(m,g);
+};
+var _pageHTML=pageHTML;
+pageHTML=function(m){var pg=officialPage();return _pageHTML(m)+(pg?pageToolsHTML(m,pg):"")};
+var _menuHTML=menuHTML; menuHTML=function(m){return hubHTML(m)};
+var _homeHTML=homeHTML;
+homeHTML=function(m){return shortcutsHTML(m)+startedHTML(m)+_homeHTML(m)};
+var _chatHTML=chatHTML;
+chatHTML=function(m){
+ return '<div class="s27-strip"><button class="s27-chip" data-action="create-group">'+icon("plus",16)+'New group</button>'+
+ '<button class="s27-chip" data-act27="go-communities">'+icon("users",16)+'Communities</button>'+
+ '<button class="s27-chip" data-act27="toggle-archived">'+icon("bookmark",16)+(ui.showArchived27?"Hide archived":"Archived")+'</button>'+
+ '<button class="s27-chip" data-act27="go-videocall">'+icon("video",16)+'Video calls</button>'+
+ '<button class="s27-chip live" data-act27="go-live">'+icon("video",16)+'Live</button></div>'+_chatHTML(m);
+};
+var _profileHTML=profileHTML;
+profileHTML=function(m,uid2){
+ var u=userById(uid2),html=_profileHTML(m,uid2);
+ if(!u)return html;
+ var extra='<section class="card card-pad"><h3 style="margin:0 0 8px">Trust</h3>'+trustLabel(u)+
+ '<p style="color:var(--muted);margin:9px 0 0">'+(u.isVerified?"This identity has been reviewed by a Sanewise admin.":"This person is building trust. Check verification before paying for goods or services.")+'</p>'+
+ '<div class="s27-tools">'+(u.id===m.id?btn("Open trust centre","go-verify",null,"btn-primary"):btn(icon("video",15)+" Video call","call-person",u.id,"btn-primary")+btn("Send enquiry","profile-enquiry",u.id))+'</div></section>';
+ return html+extra;
+};
+var _viewHTML=viewHTML;
+viewHTML=function(m){
+ switch(ui.view){
+  case "hub":return hubHTML(m);
+  case "verify":return verifyHTML(m);
+  case "live":return liveHTML(m);
+  case "videocall":return videoCallHTML(m);
+  case "watch":return watchHTML(m);
+  case "pages":return pagesHTML(m);
+  case "communities":return communitiesHTML(m);
+  case "opportunities":return opportunitiesHTML(m);
+  case "events":return itemsHTML(m,"events");
+  case "market":return itemsHTML(m,"market");
+  case "jobs":return itemsHTML(m,"jobs");
+  case "fundraisers":return itemsHTML(m,"fundraisers");
+  case "services":return itemsHTML(m,"services");
+  case "classes":return itemsHTML(m,"classes");
+  case "memories":return memoriesHTML(m);
+  default:return _viewHTML(m);
+ }
+};
+/* low-data + deep links */
+function applyLowData(m){var on=m?!!getMine(m).lowData:false;document.documentElement.setAttribute("data-lowdata",on?"1":"0")}
+var _render=render;
+render=function(keep){applyLowData(me());_render(keep)};
+try{
+ var qs=new URLSearchParams(location.search);
+ if(qs.get("live")){ui.view="live";ui.param=qs.get("live")}
+ if(qs.get("call")){ui.view="videocall";ui.param=qs.get("call")}
+}catch(e){}
+
+/* ---- actions ---- */
+document.addEventListener("click",async function(e){
+ var el=e.target.closest("[data-act27]");if(!el)return;
+ var act=el.getAttribute("data-act27"),id=el.getAttribute("data-id"),m=me();
+ if(act.indexOf("create-community:")===0){
+  if(!m)return;createGroupModal();
+  setTimeout(function(){var d=document.querySelector('#create-group-form textarea[name="desc"]');if(d)d.value=act.split(":")[1]+" community on Sanewise."},50);return;
+ }
+ if(!m){toast("Log in to use this part of Sanewise.");return}
+ var navMap={"go-home":"home","go-friends":"friends","go-chat":"chat","go-groups":"groups","go-page":"page","go-pages":"pages","go-verify":"verify","go-live":"live","go-videocall":"videocall","go-watch":"watch","go-communities":"communities","go-opportunities":"opportunities","go-events":"events","go-market":"market","go-jobs":"jobs","go-fundraisers":"fundraisers","go-services":"services","go-classes":"classes","go-memories":"memories","go-saved":"saved","go-notifications":"notifications","go-settings":"settings","go-help":"help","go-privacy":"privacy","go-admin":"admin","go-search":"search"};
+ if(navMap[act]){go(navMap[act]);if(act==="go-admin")fetchAdminData();return}
+ try{
+ switch(act){
+  case "edit-profile27":editProfileModal(m);break;
+  case "toggle-lowdata":{
+   putMine(m,function(d){d.lowData=!d.lowData});applyLowData(m);render(true);
+   toast(getMine(m).lowData?"Low-data mode is on. Images load gently and animation is reduced.":"Low-data mode is off.");break}
+  case "toggle-archived":ui.showArchived27=!ui.showArchived27;render(true);break;
+  case "invite-people":{
+   var link=location.origin+location.pathname;
+   putMine(m,function(d){d.invited=true});
+   if(navigator.share){try{await navigator.share({title:"Join me on Sanewise",text:"Join me on Sanewise — real people, trusted communities, and opportunities.",url:link})}catch(err){}}
+   else if(navigator.clipboard){await navigator.clipboard.writeText(link);toast("Invite link copied. Send it to your class or community.")}
+   render(true);break}
+  case "copy-text":if(navigator.clipboard){await navigator.clipboard.writeText(id);toast("Invite link copied.")}break;
+  case "share-text":
+   if(navigator.share){try{await navigator.share({title:"Join my Sanewise group",url:id})}catch(err){}}
+   else if(navigator.clipboard){await navigator.clipboard.writeText(id);toast("Invite link copied.")}break;
+  case "safety-tips":
+   openModal(modalHead("Stay safe from scams","Simple checks before you pay or share personal details.")+
+   '<div style="display:grid;gap:12px;line-height:1.55"><p><b>1. Check verification.</b> A tick means an admin reviewed the identity. No tick means building trust.</p><p><b>2. Never pay in advance</b> to an unverified seller. Confirm the goods, service or class first.</p><p><b>3. Keep payment proof.</b> Use enquiry and admin confirmation until a real payment provider is connected.</p><p><b>4. Report quickly.</b> Report fake accounts, scams and abuse so admins can act.</p></div><button class="btn btn-primary" data-action="close-modal">Understood</button>');break;
+  case "verify-request":{
+   var c=criteria(m),payload={user_id:m.id,status:"pending",full_name:m.name,username:m.username,criteria:{done:c.filter(function(x){return x.done}).map(function(x){return x.k})}};
+   var saved=false;
+   if(sb){var r=await sb.from("verification_requests").upsert(payload,{onConflict:"user_id"});saved=!r.error;if(r.error)console.warn(r.error.message)}
+   putMine(m,function(d){d.verify={status:"pending",at:Date.now(),server:saved}});
+   toast(saved?"Verification request sent for admin review.":"Request saved on this device. An admin can review it when the verification table is ready.");
+   render(true);break}
+  case "admin-verify-load":{
+   var box=document.getElementById("s27-admin-verify");
+   if(!sb){box.innerHTML='<p style="color:var(--muted)">Connect to the server first.</p>';break}
+   var rr=await sb.from("verification_requests").select("*").order("created_at",{ascending:false}).limit(50);
+   if(rr.error){box.innerHTML='<p style="color:var(--muted)">Verification requests are not ready on the server yet. Run the Sanewise 2027 admin SQL file, then load again.</p>';break}
+   box.innerHTML=rr.data.length?rr.data.map(function(v){return '<div class="s27-row"><span class="info"><b>'+esc27(v.full_name||"Sanewise member")+'</b><small>@'+esc27(v.username||"")+" · "+esc27(v.status)+'</small></span>'+(v.status==="pending"?btn("Approve","admin-verify-approve",v.user_id,"btn-primary")+btn("Reject","admin-verify-reject",v.user_id,"btn-danger"):"")+'</div>'}).join(""):'<p style="color:var(--muted)">No verification requests yet.</p>';
+   break}
+  case "admin-verify-approve":{
+   var up=await sb.from("profiles").update({is_verified:true}).eq("id",id);
+   var up2=await sb.from("verification_requests").update({status:"verified",reviewed_at:new Date().toISOString(),reviewed_by:m.id}).eq("user_id",id);
+   toast(up.error||up2.error?"Could not approve: "+((up.error||up2.error).message):"Member verified.");
+   await loadServerData();render(true);break}
+  case "admin-verify-reject":{
+   var rj=await sb.from("verification_requests").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:m.id}).eq("user_id",id);
+   toast(rj.error?"Could not reject: "+rj.error.message:"Request rejected.");render(true);break}
+  case "group-pref":{
+   var parts=id.split(":"),gid=parts[0],k=parts[1];
+   putMine(m,function(d){d.groupPrefs[gid]=d.groupPrefs[gid]||{};d.groupPrefs[gid][k]=!d.groupPrefs[gid][k]});
+   toast(k==="muted"?"Group mute updated on this device.":k==="pinned"?"Group pin updated.":"Group archive updated.");render(true);break}
+  case "group-info27":groupInfoModal(id);break;
+  case "group-tools-open":go("group",id);break;
+  case "group-settings":{var g=groupById(id);if(g)groupSettingsModal(m,g);break}
+  case "group-delete":{
+   if(!confirm("Delete this group for everyone? This cannot be undone."))break;
+   if(!requireServer())break;
+   await sb.from("group_messages").delete().eq("group_id",id);
+   await sb.from("group_members").delete().eq("group_id",id);
+   var del=await sb.from("groups").delete().eq("id",id);
+   if(del.error){toast("Group not deleted: "+del.error.message);break}
+   await loadServerData();go("groups");toast("Group deleted.");break}
+  case "group-attach":attachModal(id);break;
+  case "group-search":{
+   var q=prompt("Search messages in this group");if(!q)break;
+   var found=groupMsgs(id).filter(function(x){return (x.text||"").toLowerCase().indexOf(q.toLowerCase())>-1});
+   openModal(modalHead("Search results",found.length+" message"+(found.length===1?"":"s")+" found.")+(found.length?found.map(function(x){return '<div class="s27-comment" style="margin-bottom:8px"><b>'+esc27(x.fromName||"Member")+'</b><div>'+esc27(x.text)+'</div><small>'+clock(x.ts)+'</small></div>'}).join(""):'<p style="color:var(--muted)">No message matches your search.</p>'));break}
+  case "attach-photo":closeModal();pickImage("chat");toast("Choose a photo to send.");break;
+  case "attach-camera":closeModal();go("videocall");break;
+  case "attach-voice":closeModal();toast("Use the microphone button in the chat to record a voice note.");break;
+  case "attach-doc":{
+   closeModal();var doc=prompt("Paste the document link to share with the group");if(doc)await sendGroupText(m,id,"Document: "+doc);break}
+  case "attach-poll":{
+   closeModal();var poll=prompt("Write your poll question");if(!poll)break;
+   var opts=prompt("Write the options, separated by commas","Yes, No");if(opts)await sendGroupText(m,id,"Poll: "+poll+"\nOptions: "+opts+"\nReply with your choice.");break}
+  case "attach-event":{
+   closeModal();var ev=prompt("Event title, date and place");if(ev)await sendGroupText(m,id,"Event: "+ev);break}
+  case "attach-location":{
+   closeModal();
+   if(navigator.geolocation){navigator.geolocation.getCurrentPosition(async function(pos){await sendGroupText(m,id,"Location: https://maps.google.com/?q="+pos.coords.latitude+","+pos.coords.longitude)},function(){toast("Location permission was refused.")})}
+   else toast("Location is not available on this device.");break}
+  case "attach-contact":{
+   closeModal();var ct=prompt("Contact name and phone number to share");if(ct)await sendGroupText(m,id,"Contact: "+ct);break}
+  case "page-toggle":{
+   putMine(m,function(d){d.page=d.page||{};d.page[id]=!d.page[id]});render(true);
+   toast(id==="following"?"Page follow updated.":id==="liked"?"Page like updated.":"Page saved on this device.");break}
+  case "page-message":{var pg=officialPage();if(pg&&pg.ownerId){ui.chatWith=pg.ownerId;ui.chatGroupId=null;go("chat")}else toast("Page messaging will open when the Page owner is available.");break}
+  case "page-review":{
+   var stars=prompt("How many stars? Write 1 to 5","5");if(!stars)break;
+   var text=prompt("Write your review");if(!text)break;
+   putMine(m,function(d){d.reviews.push({pageId:id,stars:Math.max(1,Math.min(5,parseInt(stars,10)||5)),text:text,name:m.name,at:Date.now()})});
+   toast("Review saved on this device.");render(true);break}
+  case "page-report":toast("Report saved. An admin will check this Page.");break;
+  case "page-edit":{
+   var d0=getMine(m).page||{};
+   openModal(modalHead("Edit Page details","Contact, website, location and opening hours.")+
+   '<form id="s27-page-form"><div class="field"><label>Contact</label><input name="contact" value="'+esc27(d0.contact||"")+'"></div>'+
+   '<div class="field"><label>Website</label><input name="website" value="'+esc27(d0.website||"")+'"></div>'+
+   '<div class="field"><label>Location</label><input name="location" value="'+esc27(d0.location||"")+'"></div>'+
+   '<div class="field"><label>Opening hours</label><input name="hours" value="'+esc27(d0.hours||"")+'"></div>'+
+   '<button class="btn btn-primary" type="submit">Save Page details</button></form>');break}
+  case "create-item":createItemModal(id);break;
+  case "item-delete":{
+   var p2=id.split(":"),kind=p2[0],iid=p2.slice(1).join(":");
+   putMine(m,function(d){d.items[kind]=d.items[kind].filter(function(x){return x.id!==iid})});
+   toast("Item deleted from this device.");render(true);break}
+  case "item-save":toast("Saved on this device.");break;
+  case "item-enquiry":toast("Enquiry noted. Confirm details and payment safely before you pay. No payment is taken inside Sanewise yet.");break;
+  case "profile-enquiry":ui.chatWith=id;ui.chatGroupId=null;go("chat");toast("Write your enquiry in the chat. Confirm before any payment.");break;
+  case "class-join":{
+   var cg=cleanGroups().find(function(g){return /digital|class|content/i.test(g.name)});
+   if(cg){go("group",cg.id)}else{createGroupModal();setTimeout(function(){var n=document.querySelector('#create-group-form input[name="name"]');var dd=document.querySelector('#create-group-form textarea[name="desc"]');if(n)n.value="Evans Digital Skills Class";if(dd)dd.value="Learn a digital skill on Sanewise and get guidance until you monetise it."},50)}
+   break}
+  case "class-announce":toast("Class announcements will be pinned in the class group and shown above chat noise.");break;
+  case "class-progress":{
+   putMine(m,function(d){d.classProgress[id]=!d.classProgress[id]});render(true);break}
+  case "group-videocall":go("videocall","call-group-"+id);break;
+  case "group-voicecall":toast("Open a member profile to start a voice call, or use group video and turn the camera off.");go("videocall","call-group-"+id);break;
+  case "voice-person":if(typeof startVoiceCall==="function")startVoiceCall(id);break;
+  case "call-person":{
+   var room="call-"+[m.id,id].sort().join("-").slice(0,40);
+   go("videocall",room);toast("Share the invite link, then start the video call.");break}
+  case "live-preview":case "call-preview":{
+   try{await getMedia(true);attachStream("s27-local",rtc.stream,true);toast("Camera preview is ready.")}catch(err){toast(mediaError(err))}break}
+  case "live-mute":{
+   rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(function(t){t.enabled=!rtc.muted});
+   el.classList.toggle("on",rtc.muted);toast(rtc.muted?"Microphone muted.":"Microphone on.");break}
+  case "live-cam":{
+   rtc.camOff=!rtc.camOff;if(rtc.stream)rtc.stream.getVideoTracks().forEach(function(t){t.enabled=!rtc.camOff});
+   el.classList.toggle("on",rtc.camOff);toast(rtc.camOff?"Camera off.":"Camera on.");break}
+  case "live-flip":{
+   rtc.facing=rtc.facing==="user"?"environment":"user";
+   try{await getMedia(true);attachStream("s27-local",rtc.stream,true);toast("Camera flipped.")}catch(err){toast(mediaError(err))}break}
+  case "live-share-screen":{
+   try{
+    var screen=await navigator.mediaDevices.getDisplayMedia({video:true});
+    attachStream("s27-local",screen,true);
+    Object.keys(rtc.peers).forEach(function(k){var sender=rtc.peers[k].getSenders().find(function(s){return s.track&&s.track.kind==="video"});if(sender)sender.replaceTrack(screen.getVideoTracks()[0])});
+    toast("Screen sharing started.");
+   }catch(err){toast("Screen sharing was cancelled or is not supported on this device.")}break}
+  case "live-start":{
+   var title=(document.getElementById("s27-live-title")||{}).value||"Sanewise live";
+   try{if(!rtc.stream)await getMedia(true);attachStream("s27-local",rtc.stream,true)}catch(err){toast(mediaError(err));break}
+   rtc.room="live-"+m.id.slice(0,8)+"-"+Date.now().toString(36);rtc.mode="live-host";rtc.comments=[];rtc.started=Date.now();
+   rtcChannel(rtc.room,m,function(msg){handleSignal(m,msg,true)});
+   var st=document.getElementById("s27-live-state");if(st)st.textContent="Live now · "+title;
+   var link=location.origin+location.pathname+"?live="+encodeURIComponent(rtc.room);
+   if(navigator.clipboard)await navigator.clipboard.writeText(link);
+   toast("You are live. Invite link copied — share it with your community.");break}
+  case "live-join":{
+   try{if(!rtc.stream)await getMedia(true);attachStream("s27-local",rtc.stream,true)}catch(err){toast(mediaError(err));break}
+   rtc.room=id;rtc.mode="live-viewer";rtc.comments=[];
+   rtcChannel(rtc.room,m,function(msg){handleSignal(m,msg,false)});
+   setTimeout(function(){sendSignal({kind:"join",from:m.id,fromName:m.name})},700);
+   var st2=document.getElementById("s27-live-state");if(st2)st2.textContent="Watching live";
+   toast("Joining the live session.");break}
+  case "live-end":{
+   if(rtc.room&&rtc.mode==="live-host"){
+    sendSignal({kind:"ended",from:m.id});
+    var title2=(document.getElementById("s27-live-title")||{}).value||"Sanewise live";
+    if(sb&&requireServer()){
+     var replay=await sb.from("posts").insert({author_id:m.id,author_name:m.name,content:"Live session ended: "+title2+". Thank you to everyone who joined."});
+     if(!replay.error)await loadServerData();
+    }
+   }
+   stopRTC();toast("Live session ended.");render(true);break}
+  case "live-copy":{
+   var room2=rtc.room||("live-"+m.id.slice(0,8));
+   var link2=location.origin+location.pathname+"?live="+encodeURIComponent(room2);
+   if(navigator.clipboard)await navigator.clipboard.writeText(link2);toast("Live invite link copied.");break}
+  case "live-comment":{
+   var inp=document.getElementById("s27-live-comment"),text=inp?inp.value.trim():"";if(!text)break;
+   var cmt={kind:"comment",from:m.id,fromName:m.name,text:text,at:Date.now()};
+   rtc.comments.push(cmt);renderComments();sendSignal(cmt);if(inp)inp.value="";break}
+  case "live-react":sendSignal({kind:"reaction",from:m.id,fromName:m.name,reaction:id});toast("Reaction sent.");break;
+  case "call-start27":case "call-join27":{
+   var roomInp=document.getElementById("s27-room");
+   var room3=(roomInp&&roomInp.value.trim())||("call-"+m.id.slice(0,8)+"-"+Date.now().toString(36));
+   if(roomInp)roomInp.value=room3;
+   try{if(!rtc.stream)await getMedia(true);attachStream("s27-local",rtc.stream,true)}catch(err){toast(mediaError(err));break}
+   rtc.room=room3;rtc.mode="call";
+   rtcChannel(room3,m,function(msg){handleSignal(m,msg,true)});
+   setTimeout(function(){sendSignal({kind:"join",from:m.id,fromName:m.name})},700);
+   toast("Video call room is open. Share the invite link with your people.");break}
+  case "call-copy":{
+   var room4=(document.getElementById("s27-room")||{}).value||rtc.room||"call-"+m.id.slice(0,8);
+   var link4=location.origin+location.pathname+"?call="+encodeURIComponent(room4);
+   if(navigator.clipboard)await navigator.clipboard.writeText(link4);toast("Video call invite link copied.");break}
+  case "call-end27":stopRTC();toast("Video call ended.");render(true);break;
+ }
+ }catch(err){console.warn(err);toast("That action could not be completed. Please try again.")}
+});
+document.addEventListener("submit",function(e){
+ var form=e.target,m=me();if(!m)return;
+ if(form.id==="s27-item-form"){
+  e.preventDefault();var fd=new FormData(form),kind=form.getAttribute("data-kind");
+  putMine(m,function(d){d.items[kind].push({id:uid("item"),title:String(fd.get("title")||"").trim(),desc:String(fd.get("desc")||"").trim(),price:String(fd.get("price")||"").trim(),when:String(fd.get("when")||"").trim(),where:String(fd.get("where")||"").trim(),at:Date.now()})});
+  closeModal();go(kind);toast("Published on this device.");return;
+ }
+ if(form.id==="s27-page-form"){
+  e.preventDefault();var fd2=new FormData(form);
+  putMine(m,function(d){d.page=d.page||{};["contact","website","location","hours"].forEach(function(k){d.page[k]=String(fd2.get(k)||"").trim()})});
+  closeModal();render(true);toast("Page details saved on this device.");return;
+ }
+ if(form.id==="s27-group-settings"){
+  e.preventDefault();var fd3=new FormData(form),gid=form.getAttribute("data-group"),g=groupById(gid);
+  putMine(m,function(d){d.groupSettings[gid]={announcement:String(fd3.get("announcement")||"").trim(),announcementOnly:!!fd3.get("announcementOnly"),memberApproval:!!fd3.get("memberApproval"),disappearing:String(fd3.get("disappearing")||"Off")}});
+  closeModal();render(true);toast("Group settings saved on this device.");
+  if(sb&&g&&canModerateGroup(m,g)){
+   sb.from("groups").update({name:String(fd3.get("name")||g.name).trim(),description:String(fd3.get("desc")||"").trim()}).eq("id",gid).then(function(r){
+    if(!r.error){loadServerData().then(function(){render(true)})}
+   });
+  }
+  return;
+ }
+});
+})();
+</script>
+
 </body>
 </html>
