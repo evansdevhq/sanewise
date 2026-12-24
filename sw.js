@@ -1,8 +1,8 @@
 /* Sanewise service worker: offline shell + Web Push.
    Scope is confined to ./ by registration in index.html, so sibling
    sites on evansdevhq.github.io are never captured. */
-const CACHE = 'sanewise-v15-2027-indigo-message-actions';
-const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'sanewise-v16-2027-indigo-ios';
+const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -53,8 +53,8 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'Sanewise';
   const options = {
     body: payload.body || 'You have a new notification',
-    icon: payload.icon || 'icon-192.png',
-    badge: 'icon-192.png',
+    icon: payload.icon || 'icon.svg',
+    badge: 'icon.svg',
     tag: payload.tag || ('sanewise-' + (payload.type || 'notice')),
     renotify: true,
     requireInteraction: isCall,
