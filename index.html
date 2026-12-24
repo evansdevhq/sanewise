@@ -19,16 +19,16 @@
 <meta property="og:title" content="Sanewise by Sane — Chat, Post and Connect">
 <meta property="og:description" content="Chat, post, share stories and connect with friends, family and groups on Sanewise, the social app by Sane. Create your free account today.">
 <meta property="og:url" content="https://evansdevhq.github.io/sanewise/">
-<meta property="og:image" content="https://evansdevhq.github.io/sanewise/icon-512.png">
+<meta property="og:image" content="https://evansdevhq.github.io/sanewise/icon.svg">
 <meta property="og:image:alt" content="Sanewise logo">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Sanewise by Sane — Chat, Post and Connect">
 <meta name="twitter:description" content="Chat, post, share stories and connect with friends, family and groups on Sanewise, the social app by Sane.">
-<meta name="twitter:image" content="https://evansdevhq.github.io/sanewise/icon-512.png">
+<meta name="twitter:image" content="https://evansdevhq.github.io/sanewise/icon.svg">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"Organization","@id":"https://evansdevhq.github.io/sanewise/#organization","name":"Sane","url":"https://evansdevhq.github.io/sanewise/","logo":"https://evansdevhq.github.io/sanewise/icon-512.png"},
+{"@type":"Organization","@id":"https://evansdevhq.github.io/sanewise/#organization","name":"Sane","url":"https://evansdevhq.github.io/sanewise/","logo":"https://evansdevhq.github.io/sanewise/icon.svg"},
 {"@type":"WebSite","@id":"https://evansdevhq.github.io/sanewise/#website","name":"Sanewise","alternateName":"Sanewise by Sane","url":"https://evansdevhq.github.io/sanewise/","publisher":{"@id":"https://evansdevhq.github.io/sanewise/#organization"}},
 {"@type":"WebApplication","name":"Sanewise","url":"https://evansdevhq.github.io/sanewise/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","description":"Sanewise by Sane is a social app to chat, post, share stories and connect with friends, family and groups.","offers":{"@type":"Offer","price":"0","priceCurrency":"NGN"},"publisher":{"@id":"https://evansdevhq.github.io/sanewise/#organization"}}
 ]}
@@ -782,7 +782,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.2.1-indigo-identity-message-actions-ios";
+var APP_VERSION="2027.2.2-indigo-identity-message-actions-ios";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1219,7 +1219,7 @@ async function enablePushNotifications(){
   try{
    await result.reg.showNotification("Sanewise notifications are on",{
     body:"New messages and calls will alert you here, even when Sanewise is closed.",
-    icon:"icon-192.png",badge:"icon-192.png",tag:"sanewise-push-test",
+    icon:"icon.svg",badge:"icon.svg",tag:"sanewise-push-test",
     vibrate:[200,100,200],renotify:true,data:{url:"./?view=notifications",view:"notifications"}});
   }catch(e){}
   toast(result.saved.ok
@@ -1275,11 +1275,11 @@ function notifyPopup(title,body,action,id){
  if(document.visibilityState==="hidden"&&typeof Notification!=="undefined"&&Notification.permission==="granted"){
   ensureServiceWorker().then(function(reg){
    if(reg&&reg.showNotification){
-    return reg.showNotification(title,{body:body,icon:"icon-192.png",badge:"icon-192.png",
+    return reg.showNotification(title,{body:body,icon:"icon.svg",badge:"icon.svg",
      tag:"sanewise-"+(id||title),renotify:true,vibrate:[200,100,200],
      data:{url:"./?view=notifications",view:"notifications"}});
    }
-   var n=new Notification(title,{body:body,tag:"sanewise-"+(id||title),icon:"icon-192.png"});
+   var n=new Notification(title,{body:body,tag:"sanewise-"+(id||title),icon:"icon.svg"});
    n.onclick=function(){window.focus();n.close()};
   }).catch(function(){});
   return;
