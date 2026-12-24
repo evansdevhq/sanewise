@@ -781,7 +781,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.1.0-trusted-communities";
+var APP_VERSION="2027.1.1-earn-trusted-communities";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -5818,6 +5818,155 @@ document.addEventListener("submit",function(e){
   return;
  }
 });
+})();
+</script>
+
+<script>
+/* ===== Sanewise Earn: manual-first, trust-first ===== */
+(function(){
+"use strict";
+var KEY="sanewise_2027_v1";
+function store(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function D(m){var s=store();if(!s[m.id])s[m.id]={};var d=s[m.id];d.items=d.items||{events:[],market:[],jobs:[],fundraisers:[],services:[],classes:[]};d.orders=d.orders||[];d.ledger=d.ledger||[];d.payouts=d.payouts||[];d.disputes=d.disputes||[];if(d.commissionRate==null)d.commissionRate=10;return d}
+function put(m,fn){var s=store();var d=D(m);s[m.id]=d;fn(d);save(s);return d}
+function naira(v){var n=parseFloat(String(v||"").replace(/[^0-9.]/g,""));return isNaN(n)?0:n}
+function fmt(n){return "₦"+Number(n||0).toLocaleString("en-NG")}
+function btnE(label,act,id,cls){return '<button class="btn '+(cls||"btn-soft")+' btn-sm" data-actEarn="'+act+'"'+(id?' data-id="'+esc(id)+'"':"")+'>'+label+'</button>'}
+function tileE(ic,title,sub,act,grad){return '<button class="s27-tile" data-actEarn="'+act+'"><span class="ic" style="background:'+grad+'">'+icon(ic,22)+'</span><b>'+title+'</b><small>'+sub+'</small></button>'}
+function earnHTML(m){
+ var d=D(m);
+ return '<div class="section-head"><div><h2>Earn on Sanewise</h2><p>Real people, trusted communities, and opportunities. Start with what you already have: a product, a skill, a class or a community.</p></div></div>'+
+ '<div class="s27-grid">'+
+ tileE("briefcase","Sell products","List real items with price in naira.","earn-market","linear-gradient(135deg,#16a34a,#14532d)")+
+ tileE("sliders","Offer a service","Bookings for your skill or trade.","earn-services","linear-gradient(135deg,#0891b2,#164e63)")+
+ tileE("calendar","Teach a paid class","Lessons, training and live teaching.","earn-classes","linear-gradient(135deg,#7c3aed,#4c1d95)")+
+ tileE("users","Post a job or gig","Hire help or find work.","earn-jobs","linear-gradient(135deg,#2563eb,#1e3a8a)")+
+ tileE("shield","Paid community","Members join by enquiry and confirmation.","earn-community","linear-gradient(135deg,#0f766e,#134e4a)")+
+ tileE("video","Go live to teach or sell","Show your product or teach live.","earn-live","linear-gradient(135deg,#dc2626,#7f1d1d)")+
+ '</div><section class="card card-pad" style="margin-top:16px"><h3 style="margin:0 0 8px">How earning works</h3>'+
+ '<div style="display:grid;gap:9px;line-height:1.55"><span><b>1. List it.</b> Add title, category, price in naira, location or online, description and photo.</span>'+
+ '<span><b>2. Buyer sends an enquiry or order request.</b> You confirm availability and the final total inside Sanewise.</span>'+
+ '<span><b>3. Payment is confirmed by seller or admin.</b> Sanewise does not take payment inside the app yet, and nothing is marked paid automatically.</span>'+
+ '<span><b>4. Confirmed orders enter your earnings ledger.</b> Platform commission is shown clearly at '+d.commissionRate+'% and can be changed by admin. It is not deducted from real money in the app.</span>'+
+ '<span><b>5. Request payout</b> from your seller dashboard after orders are confirmed.</span></div>'+
+ '<div class="s27-tools">'+btnE("Seller dashboard","earn-seller",null,"btn-primary")+btnE("Get verified first","earn-verify")+'</div></section>'+
+ '<section class="card card-pad"><h3 style="margin:0 0 8px">Earn safely</h3><p style="color:var(--muted);margin:0;line-height:1.55">Verify the seller before paying. Confirm the total before payment. Keep chat inside Sanewise. Report anyone pressuring you to pay outside or to pay an unverified seller in advance.</p></section>';
+}
+function sellerHTML(m){
+ var d=D(m),kinds=["market","services","classes","jobs","events","fundraisers"];
+ var listings=[];kinds.forEach(function(k){(d.items[k]||[]).forEach(function(it){listings.push({kind:k,it:it})})});
+ var confirmed=d.orders.filter(function(o){return o.status==="confirmed"});
+ var gross=d.ledger.reduce(function(a,l){return a+l.amount},0);
+ var commission=d.ledger.reduce(function(a,l){return a+l.commission},0);
+ return '<div class="section-head"><div><h2>Seller dashboard</h2><p>Your listings, orders, earnings ledger and payout requests on this device.</p></div>'+btnE("Earn hub","earn-home")+'</div>'+
+ '<section class="card card-pad"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">'+
+ '<div><b style="font-size:20px">'+listings.length+'</b><small style="display:block;color:var(--muted)">Listings</small></div>'+
+ '<div><b style="font-size:20px">'+d.orders.length+'</b><small style="display:block;color:var(--muted)">Orders</small></div>'+
+ '<div><b style="font-size:20px">'+fmt(gross-commission)+'</b><small style="display:block;color:var(--muted)">Net ledger</small></div></div>'+
+ '<p style="color:var(--muted);margin:13px 0 0">Gross confirmed: '+fmt(gross)+' · Platform commission shown: '+fmt(commission)+' ('+d.commissionRate+'%). Ledger entries appear only after an order is confirmed. No payment is marked paid automatically.</p>'+
+ '<div class="s27-tools">'+btnE("Request payout","earn-payout",null,"btn-primary")+(isAdmin(m)?btnE("Edit commission rate","earn-commission"):"")+'</div></section>'+
+ '<section class="card" style="overflow:hidden"><h3 style="margin:0;padding:15px 15px 5px">My listings</h3>'+
+ (listings.length?listings.map(function(x){return '<div class="s27-row"><span class="info"><b>'+esc(x.it.title)+'</b><small>'+esc(x.kind)+(x.it.category?" · "+esc(x.it.category):"")+(x.it.price?" · "+esc(x.it.price):"")+'</small></span>'+btnE("View","earn-view",x.kind)+'</div>'}).join(""):'<p style="padding:15px;color:var(--muted)">No listings yet. Start from the Earn hub.</p>')+'</section>'+
+ '<section class="card" style="overflow:hidden;margin-top:16px"><h3 style="margin:0;padding:15px 15px 5px">Enquiries and orders</h3>'+
+ (d.orders.length?d.orders.slice().reverse().map(function(o){return '<div class="s27-row"><span class="info"><b>'+esc(o.title)+'</b><small>'+esc(o.buyer||"Buyer")+" · "+fmt(o.amount)+" · "+esc(o.status)+'</small><small>'+esc(o.note||"")+'</small></span>'+(o.status==="pending"?btnE("Confirm order","earn-confirm",o.id,"btn-primary")+btnE("Decline","earn-decline",o.id,"btn-danger"):"")+'</div>'}).join(""):'<p style="padding:15px;color:var(--muted)">No enquiries or orders yet.</p>')+'</section>'+
+ '<section class="card" style="overflow:hidden;margin-top:16px"><h3 style="margin:0;padding:15px 15px 5px">Earnings ledger</h3>'+
+ (d.ledger.length?d.ledger.slice().reverse().map(function(l){return '<div class="s27-row"><span class="info"><b>'+esc(l.title)+'</b><small>Confirmed '+new Date(l.at).toLocaleDateString()+'</small></span><span style="text-align:right"><b>'+fmt(l.amount-l.commission)+'</b><small style="display:block;color:var(--muted)">after '+fmt(l.commission)+' commission</small></span></div>'}).join(""):'<p style="padding:15px;color:var(--muted)">No confirmed earnings yet. This stays empty until a real order is confirmed.</p>')+'</section>'+
+ '<section class="card" style="overflow:hidden;margin-top:16px"><h3 style="margin:0;padding:15px 15px 5px">Payout requests</h3>'+
+ (d.payouts.length?d.payouts.slice().reverse().map(function(p){return '<div class="s27-row"><span class="info"><b>'+fmt(p.amount)+'</b><small>'+esc(p.status)+" · "+new Date(p.at).toLocaleDateString()+'</small></span></div>'}).join(""):'<p style="padding:15px;color:var(--muted)">No payout requests yet.</p>')+'</section>'+
+ (isAdmin(m)?'<section class="card card-pad" style="margin-top:16px"><h3 style="margin:0 0 8px">Admin earning review</h3><p style="color:var(--muted);margin:0;line-height:1.55">Review listings, verification, disputes ('+d.disputes.length+' on this device) and payout requests ('+d.payouts.length+') before confirming any payment. Server tables for listings, orders, disputes and payouts are prepared in the Sanewise 2027 admin SQL file.</p><div class="s27-tools">'+btnE("Verification review","earn-verify")+btnE("Edit commission rate","earn-commission")+'</div></section>':"");
+}
+var _view=viewHTML;
+viewHTML=function(m){
+ if(ui.view==="earn")return earnHTML(m);
+ if(ui.view==="seller")return sellerHTML(m);
+ if(ui.view==="opportunities")return earnHTML(m);
+ return _view(m);
+};
+/* richer create form: category + photo */
+var _create=window.createItemModal;
+createItemModal=function(kind){
+ var meta={market:"Sell a product",services:"Offer a service",classes:"Teach a paid class",jobs:"Post a job or gig",events:"Create an event",fundraisers:"Start community help"}[kind]||"Create listing";
+ openModal(modalHead(meta,"Price in naira. Buyers enquire first; payment is confirmed by seller or admin, never automatically.")+
+ '<form id="s27-item-form" data-kind="'+kind+'">'+
+ '<div class="field"><label>Title</label><input name="title" required placeholder="Clear title"></div>'+
+ '<div class="field"><label>Category</label><input name="category" placeholder="e.g. Footwear, Web design, Digital skills"></div>'+
+ '<div class="field"><label>Price in naira</label><input name="price" inputmode="numeric" placeholder="e.g. ₦18,500"></div>'+
+ '<div class="field"><label>Location or online</label><input name="where" placeholder="Port Harcourt, Lagos, or Online"></div>'+
+ '<div class="field"><label>When (optional)</label><input name="when" placeholder="Date and time for classes or events"></div>'+
+ '<div class="field"><label>Photo link (optional)</label><input name="photo" placeholder="Paste a photo link"></div>'+
+ '<div class="field"><label>Description</label><textarea name="desc" rows="4" required placeholder="What is it? Who is it for? What does the buyer get?"></textarea></div>'+
+ '<button class="btn btn-primary" type="submit">Publish listing</button>'+
+ '<p style="color:var(--muted);font-size:13px">Your verification state is shown on the listing. Unverified sellers carry a caution label.</p></form>');
+};
+/* capture extra fields after original submit handler saves */
+document.addEventListener("submit",function(e){
+ if(e.target.id!=="s27-item-form")return;
+ var m=me();if(!m)return;var fd=new FormData(e.target),kind=e.target.getAttribute("data-kind");
+ setTimeout(function(){
+  put(m,function(d){var arr=d.items[kind]||[];var it=arr[arr.length-1];if(it){it.category=String(fd.get("category")||"").trim();it.photo=String(fd.get("photo")||"").trim()}});
+  render(true);
+ },60);
+},true);
+function orderModal(m,kind,id){
+ var d=D(m),it=(d.items[kind]||[]).find(function(x){return x.id===id});
+ if(!it){toast("That listing is no longer available.");return}
+ openModal(modalHead("Order request",esc(it.title))+
+ '<form id="earn-order-form" data-kind="'+kind+'" data-id="'+id+'">'+
+ '<p style="line-height:1.55"><b>Price:</b> '+esc(it.price||"To be confirmed")+'<br><b>Seller:</b> '+esc(m.name)+' '+(m.isVerified?"(verified)":"(building trust — take care)")+'</p>'+
+ '<div class="field"><label>Your name</label><input name="buyer" required value="'+esc(m.name)+'"></div>'+
+ '<div class="field"><label>Quantity or details</label><textarea name="note" rows="3" placeholder="Size, date, location, or what you need"></textarea></div>'+
+ '<div style="background:rgba(245,158,11,.14);border-radius:14px;padding:13px;line-height:1.55"><b>Payment step:</b> Send this request first. The seller confirms availability and the final total. Payment is then confirmed by seller or admin until a real payment provider is connected. Nothing is marked paid automatically.</div>'+
+ '<button class="btn btn-primary" type="submit" style="margin-top:14px">Send order request</button></form>');
+}
+document.addEventListener("submit",function(e){
+ if(e.target.id!=="earn-order-form")return;
+ e.preventDefault();var m=me();if(!m)return;
+ var fd=new FormData(e.target),kind=e.target.getAttribute("data-kind"),id=e.target.getAttribute("data-id");
+ var d=D(m),it=(d.items[kind]||[]).find(function(x){return x.id===id});if(!it)return;
+ put(m,function(dd){dd.orders.push({id:uid("order"),kind:kind,itemId:id,title:it.title,amount:naira(it.price),buyer:String(fd.get("buyer")||"").trim(),note:String(fd.get("note")||"").trim(),status:"pending",at:Date.now()})});
+ closeModal();go("seller");toast("Order request sent. The seller must confirm availability and total before payment.");
+});
+document.addEventListener("click",function(e){
+ var el=e.target.closest("[data-actEarn]");if(!el)return;
+ var act=el.getAttribute("data-actEarn"),id=el.getAttribute("data-id"),m=me();if(!m)return;
+ var map={"earn-market":"market","earn-services":"services","earn-classes":"classes","earn-jobs":"jobs","earn-home":"earn","earn-seller":"seller","earn-verify":"verify","earn-live":"live"};
+ if(map[act]){go(map[act]);return}
+ if(act==="earn-view"){go(id);return}
+ if(act==="earn-community"){go("communities");toast("Create your community, then invite members. Paid access starts by enquiry and admin confirmation.");return}
+ if(act==="earn-confirm"){
+  put(m,function(d){
+   var o=d.orders.find(function(x){return x.id===id});if(!o||o.status!=="pending")return;
+   o.status="confirmed";o.confirmedAt=Date.now();
+   var commission=Math.round(o.amount*(d.commissionRate/100));
+   d.ledger.push({id:uid("ledger"),orderId:o.id,title:o.title,amount:o.amount,commission:commission,at:Date.now()});
+  });
+  toast("Order confirmed and added to the earnings ledger. Payment itself is still confirmed by seller or admin.");render(true);return;
+ }
+ if(act==="earn-decline"){put(m,function(d){var o=d.orders.find(function(x){return x.id===id});if(o)o.status="declined"});render(true);return}
+ if(act==="earn-payout"){
+  var d=D(m),net=d.ledger.reduce(function(a,l){return a+l.amount-l.commission},0);
+  if(net<=0){toast("No confirmed earnings to withdraw yet.");return}
+  var amt=prompt("Payout amount in naira. Available net ledger: "+fmt(net),String(net));if(!amt)return;
+  var n=naira(amt);if(n<=0||n>net){toast("Enter an amount up to your confirmed net ledger.");return}
+  put(m,function(dd){dd.payouts.push({id:uid("payout"),amount:n,status:"pending admin confirmation",at:Date.now()})});
+  toast("Payout request sent for admin confirmation.");render(true);return;
+ }
+ if(act==="earn-commission"){
+  if(!isAdmin(m)){toast("Only an admin can change the commission rate.");return}
+  var rate=prompt("Platform commission percentage",String(D(m).commissionRate));if(rate==null)return;
+  var r=parseFloat(rate);if(isNaN(r)||r<0||r>50){toast("Enter a rate between 0 and 50.");return}
+  put(m,function(d){d.commissionRate=r});toast("Commission display updated to "+r+"%.");render(true);return;
+ }
+},true);
+/* order + report buttons on listings, via capture on existing enquiry action */
+document.addEventListener("click",function(e){
+ var el=e.target.closest('[data-act27="item-enquiry"]');if(!el)return;
+ var m=me();if(!m)return;
+ e.stopPropagation();e.preventDefault();
+ var parts=(el.getAttribute("data-id")||"").split(":");
+ orderModal(m,parts[0],parts.slice(1).join(":"));
+},true);
 })();
 </script>
 
