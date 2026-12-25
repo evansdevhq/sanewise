@@ -782,7 +782,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.3.1-android-apk-download";
+var APP_VERSION="2027.3.2-app-not-browser";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -801,7 +801,17 @@ function isStandaloneApp(){
  }catch(e){}
  return false;
 }
+function inSanewiseApp(){
+ try{
+  if(/SanewiseAndroid\//i.test(navigator.userAgent||""))return true;
+  if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)return true;
+  if(window.matchMedia&&window.matchMedia("(display-mode: fullscreen)").matches)return true;
+  if(window.navigator&&window.navigator.standalone===true)return true;
+ }catch(e){}
+ return false;
+}
 function isAppInstalled(){
+ if(inSanewiseApp())return true;
  if(isStandaloneApp())return true;
  return !!installState().installed;
 }
@@ -1695,6 +1705,7 @@ var APK_URL="https://evansdevhq.github.io/sanewise/Sanewise.apk";
 function isAndroidDevice(){return /Android/i.test(navigator.userAgent||"")}
 function isIPhoneDevice(){return /iPhone|iPad|iPod/i.test(navigator.userAgent||"")}
 function apkDownloadHTML(){
+ if(inSanewiseApp())return "";
  var android=isAndroidDevice(),iphone=isIPhoneDevice();
  var steps='<ol style="margin:10px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px;font-size:14px">'+
   '<li>Tap <b>Download Android App</b>.</li>'+
