@@ -1488,7 +1488,7 @@ function authHTML(){
   '<div class="field"><label>Username</label><input name="username" id="reg-username" autocomplete="username" placeholder="e.g. blessingade" required value="'+esc((ui.regDraft||{}).username||"")+'"><div class="uname-hint" id="username-hint"></div>'+err("username")+"</div>"+
   '<div class="field"><label>Email</label><input name="email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" autocomplete="email" placeholder="you@example.com" required value="'+esc((ui.regDraft||{}).email||"")+'"><div class="hint">We will email you a verification link. Use an email address you can open.</div>'+err("email")+"</div>"+
   '<div class="field"><label>Password</label><div class="pw-wrap"><input name="pass" id="reg-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required value="'+esc(ui.regPass||"")+'"><button type="button" data-action="toggle-pw">Show</button></div><div id="pw-meter"></div>'+err("pass")+"</div>"+
-  '<button class="btn btn-primary" type="submit" id="auth-submit">Create my account</button></form>';
+  '<p style="color:var(--muted);font-size:13px;margin:0 0 12px">By creating an account you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Community Rules</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>'+'<button class="btn btn-primary" type="submit" id="auth-submit">Create my account</button></form>';
  function err(k){return ui.regErr[k]?'<div class="err">'+esc(ui.regErr[k])+"</div>":""}
  return '<div class="auth-wrap"><div class="auth-grid"><section class="auth-brand">'+
   '<div class="logo-row"><div class="logo-mark">S</div><div><div class="wordmark">Sane<span>wise</span></div><div style="color:var(--muted);font-weight:700;font-size:13px;margin-top:-4px">by Sane</div></div></div>'+
@@ -2398,6 +2398,12 @@ function settingsHTML(m){
    : setRow("download","Install Sanewise","Add Sanewise to your home screen for one-tap access","","install-app"))+
   setRow("refresh","Check for updates","Sanewise version "+APP_VERSION+" · refresh to the latest version","","apply-update")+
   setRow("help","Help & about","Voice calls, your account and the Sane family","","nav-help")+
+  "</div>"+
+  '<div class="settings-group-title">Legal</div>'+
+  '<div class="card" style="overflow:hidden">'+
+  '<a class="set-row" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ic">'+icon("shield",20)+'</span><span class="info"><b>Privacy Policy</b><small>What data Sanewise collects and your rights</small></span></a>'+
+  '<a class="set-row" href="terms.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ic">'+icon("flag",20)+'</span><span class="info"><b>Terms &amp; Community Rules</b><small>Rules for real people and trusted communities</small></span></a>'+
+  '<a class="set-row" href="delete-account.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ic">'+icon("trash",20)+'</span><span class="info"><b>Delete account help</b><small>How deletion works, in the app or by email</small></span></a>'+
   "</div>"+
   '<div class="settings-group-title">Session</div>'+
   '<div class="card" style="overflow:hidden">'+
