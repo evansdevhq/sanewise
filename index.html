@@ -782,7 +782,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.3.2-app-not-browser";
+var APP_VERSION="2027.3.3-checklist-menu-only";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1320,7 +1320,7 @@ function notifyPopup(title,body,action,id){
  }
  toast(title+(body?" — "+body:""),action,id);
 }
-function go(view,param){ui.view=view;ui.param=param||null;ui.postMenu=null;render();window.scrollTo(0,0)}
+function go(view,param){ui.view=view;ui.param=param||null;ui.postMenu=null;render();window.scrollTo(0,0);if((view==="menu"||view==="hub"||view==="home")&&typeof refreshChecklistData==="function")refreshChecklistData(true)}
 function bootLoadingHTML(){
  return '<div class="boot-loading" role="status" aria-label="Loading Sanewise"><div class="boot-card">'+
  '<div class="logo-mark" style="width:64px;height:64px;border-radius:19px;font-size:36px">S</div>'+
@@ -2899,6 +2899,7 @@ async function enterSession(authUser,draft){
  }
  DB.session=authUser.id;saveDB();render();startLive();syncPushSubscription();applyNotificationTarget();
  var changed=await loadServerData();
+ if(typeof refreshChecklistData==="function")await refreshChecklistData(true);
  if(changed)preserveAndRender();else render(true);
 }
 function applyServerData(d){
@@ -3230,7 +3231,8 @@ function applyServerData(d){
   groupMembers?groupMembers.map(function(r){return[r.id,r.status,r.role]}):null,
   groupMessages?groupMessages.map(function(r){return[r.id,strHash(r.body),strHash(r.audio_url)]}):null,
   groupPosts?groupPosts.map(function(r){return[r.id,strHash(r.content)]}):null,
-  calls?calls.map(function(r){return[r.id,r.status]}):null]);
+  calls?calls.map(function(r){return[r.id,r.status]}):null,
+  d.pageFollows?d.pageFollows.map(function(r){return[r.id,r.page_id,r.user_id]}):null]);
  var changed=sig!==server.sig;server.sig=sig;
  saveDB();
  return changed;
@@ -5603,8 +5605,10 @@ function profileMissing(m){
  if(!(m.bio&&m.bio.trim().length>=20))miss.push("bio");
  return miss;
 }
-function startedHTML(m){
+function startedHTML(m,place){
  var d=getMine(m),pg=officialPage(),cg=classGroup();
+ if(place==="home")return "";
+ if(d.startedDismissed)return "";
  var vState=verifyState(m);
  var steps=[
   {label:"Complete your profile",sub:profileComplete(m)?"Photo, name, username and bio are saved.":"Still needed: "+profileMissing(m).join(", ")+". Tap to fill and save.",done:profileComplete(m),act:"edit-profile27"},
@@ -5615,9 +5619,9 @@ function startedHTML(m){
   {label:"Start verification",sub:vState==="verified"?"You carry the pink verification tick.":vState==="pending"?"Your request is with an admin.":"See your verification steps in the Trust centre.",done:vState==="verified"||vState==="pending",act:"go-verify"}
  ];
  var done=steps.filter(function(x){return x.done}).length;
- if(done===steps.length)return '<section class="card card-pad"><h3 style="margin:0 0 4px">Get started on Sanewise</h3><p style="color:var(--muted);margin:0">All '+steps.length+' steps done. Real people, trusted communities, and opportunities.</p><div class="s27-progress" style="margin-top:10px"><i style="width:100%"></i></div></section>';
- return '<section class="card card-pad"><h3 style="margin:0 0 4px">Get started on Sanewise</h3><p style="color:var(--muted);margin:0 0 12px">Real people, trusted communities, and opportunities. '+done+" of "+steps.length+' done.</p><div class="s27-progress" style="margin-bottom:10px"><i style="width:'+Math.round(done/steps.length*100)+'%"></i></div>'+
- steps.map(function(x){return '<button class="s27-row" style="padding:10px 0" data-act27="'+x.act+'"><span class="s27-pill '+(x.done?"good":"")+'">'+(x.done?"Done":"Do it")+'</span><span class="info"><b style="font-size:14.5px">'+x.label+'</b><small>'+esc27(x.sub)+'</small></span>'+icon("chev",17)+'</button>'}).join("")+'</section>';
+ if(done===steps.length)return '<section class="card card-pad" style="padding:12px 15px"><p style="color:var(--muted);margin:0;font-size:14px"><b style="color:var(--text)">Get started complete.</b> All '+steps.length+' steps done.</p></section>';
+ return '<section class="card card-pad"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h3 style="margin:0 0 4px">Get started on Sanewise</h3><p style="color:var(--muted);margin:0 0 12px">Real people, trusted communities, and opportunities. '+done+" of "+steps.length+' done.</p></div><button class="icon-btn plain" data-act27="dismiss-started" aria-label="Hide get started checklist">'+icon("x",17)+'</button></div><div class="s27-progress" style="margin-bottom:10px"><i style="width:'+Math.round(done/steps.length*100)+'%"></i></div>'+
+ steps.map(function(x){return '<button class="s27-row" style="padding:8px 0" data-act27="'+x.act+'"><span class="s27-pill '+(x.done?"good":"")+'">'+(x.done?"Done":"Do it")+'</span><span class="info"><b style="font-size:14.5px">'+x.label+'</b><small>'+esc27(x.sub)+'</small></span>'+icon("chev",17)+'</button>'}).join("")+'</section>';
 }
 function switcherHTML(m){
  var pg=officialPage();
@@ -5726,7 +5730,7 @@ function pagesHTML(m){
 
 /* ---- hub / opportunities / communities ---- */
 function hubHTML(m){
- return head("Menu","Sanewise — real people, trusted communities, and opportunities.")+switcherHTML(m)+startedHTML(m)+apkDownloadHTML()+shortcutsHTML(m)+
+ return head("Menu","Sanewise — real people, trusted communities, and opportunities.")+switcherHTML(m)+startedHTML(m,"menu")+apkDownloadHTML()+shortcutsHTML(m)+
  '<div class="s27-grid">'+
  tile("home","Feed","Posts and stories from your people.","go-home","linear-gradient(135deg,#5b3df0,#2a1a7a)")+
  tile("play","Watch live and reels","Public live sessions and video posts.","go-watch","linear-gradient(135deg,#7c3aed,#4c1d95)")+
@@ -6007,7 +6011,7 @@ var _pageHTML=pageHTML;
 pageHTML=function(m){var pg=officialPage();return _pageHTML(m)+(pg?pageToolsHTML(m,pg):"")};
 var _menuHTML=menuHTML; menuHTML=function(m){return hubHTML(m)};
 var _homeHTML=homeHTML;
-homeHTML=function(m){return shortcutsHTML(m)+startedHTML(m)+_homeHTML(m)};
+homeHTML=function(m){return shortcutsHTML(m)+_homeHTML(m)};
 var _chatHTML=chatHTML;
 chatHTML=function(m){
  return '<div class="s27-strip"><button class="s27-chip" data-action="create-group">'+icon("plus",16)+'New group</button>'+
@@ -6055,6 +6059,57 @@ try{
  if(qs.get("call")){ui.view="videocall";ui.param=qs.get("call")}
 }catch(e){}
 
+var checklistRefreshAt=0,checklistRefreshing=false;
+async function refreshChecklistData(force){
+ var m=me();
+ if(!sb||!server.user||!m||checklistRefreshing)return;
+ if(!force&&Date.now()-checklistRefreshAt<15000)return;
+ checklistRefreshing=true;checklistRefreshAt=Date.now();
+ try{
+  var results=await Promise.all([
+   sb.from("profiles").select("*").eq("id",m.id).maybeSingle(),
+   sb.from("groups").select("*").order("created_at",{ascending:false}).limit(200),
+   sb.from("group_members").select("*").eq("user_id",m.id).limit(200),
+   sb.from("pages").select("*").eq("username","sanewise").maybeSingle(),
+   sb.from("page_follows").select("*").eq("user_id",m.id).limit(200)
+  ]);
+  var changed=false;
+  if(results[0].data){upsertUser(mapProfile(results[0].data));changed=true}
+  if(results[1].data&&results[2].data){
+   var memberIds={};
+   results[2].data.forEach(function(r){if(String(r.status||"").toLowerCase()!=="pending")memberIds[r.group_id]=r});
+   var known={};
+   (DB.groups||[]).forEach(function(g){known[g.id]=g});
+   DB.groups=results[1].data.map(function(row){
+    var old=known[row.id]||{};
+    var members=(old.members||[]).slice();
+    if(memberIds[row.id]&&members.indexOf(m.id)<0)members.push(m.id);
+    if(row.owner_id===m.id&&members.indexOf(m.id)<0)members.push(m.id);
+    var roles=Object.assign({},old.roles||{});
+    if(memberIds[row.id])roles[m.id]=String(memberIds[row.id].role||"member").toLowerCase();
+    if(row.owner_id===m.id)roles[m.id]="owner";
+    return {id:row.id,name:row.name||"Group",desc:row.description||"",color:hashColor(row.id),
+     privacy:String(row.privacy||"public").toLowerCase()==="private"?"private":"public",
+     members:members,pending:old.pending||[],roles:roles,createdBy:row.owner_id,
+     ts:row.created_at?new Date(row.created_at).getTime():Date.now()};
+   });
+   changed=true;
+  }
+  if(results[3].data){
+   var pg=mapPage(results[3].data),found=false;
+   DB.pages=(DB.pages||[]).map(function(x){if(x.id===pg.id){found=true;return pg}return x});
+   if(!found)DB.pages.push(pg);
+   changed=true;
+  }
+  if(results[4].data){
+   var others=(DB.pageFollows||[]).filter(function(r){return r.user_id!==m.id});
+   DB.pageFollows=others.concat(results[4].data);
+   changed=true;
+  }
+  if(changed){saveDB();if(ui.view==="menu"||ui.view==="hub"||ui.view==="home")render(true)}
+ }catch(e){console.warn("Checklist refresh failed:",e&&e.message?e.message:e)}
+ finally{checklistRefreshing=false}
+}
 async function toggleFollowOfficial(m){
  var pg=officialPage();
  if(!pg){toast("The official Sanewise Page is still loading. Try again in a moment.");return}
@@ -6095,6 +6150,9 @@ document.addEventListener("click",async function(e){
      ui.editBio="Founder of Sanewise by Sane. Web developer and digital-skills teacher guiding learners to build, grow and monetise their skills.";
    }
    editProfileModal(m);break}
+  case "dismiss-started":{
+   putMine(m,function(d){d.startedDismissed=true});render(true);
+   toast("Get started checklist hidden. Your feed stays clear.");break}
   case "toggle-lowdata":{
    putMine(m,function(d){d.lowData=!d.lowData});applyLowData(m);render(true);
    toast(getMine(m).lowData?"Low-data mode is on. Images load gently and animation is reduced.":"Low-data mode is off.");break}
@@ -6124,6 +6182,7 @@ document.addEventListener("click",async function(e){
    toast("Evansdev Digital Skills Class is live. Now invite your class with the invite link.");
    break}
   case "invite-people":{
+   await refreshChecklistData(true);
    var cg2=classGroup();
    var link=location.origin+location.pathname+(cg2?"?group="+encodeURIComponent(cg2.id):"");
    var shared=false;

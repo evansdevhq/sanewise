@@ -1,7 +1,7 @@
 /* Sanewise service worker: offline shell + Web Push.
    Scope is confined to ./ by registration in index.html, so sibling
    sites on evansdevhq.github.io are never captured. */
-const CACHE = 'sanewise-v20-2027-app-not-browser';
+const CACHE = 'sanewise-v21-2027-checklist-menu-only';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -25,20 +25,19 @@ self.addEventListener('fetch', (event) => {
   const isShell = event.request.mode === 'navigate' ||
     SHELL.some((sh) => url.pathname.endsWith(sh.replace('./', '/')));
   if (!isShell) return;
-  /* Stale-while-revalidate: the cached app shell paints instantly
-     (splash included, never a blank screen) while a fresh copy is
-     fetched in the background for the next open. Offline, the shell
-     still opens from cache. */
+  /* Network-first app shell with offline cache fallback. */
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(event.request, { ignoreSearch: true }) ||
                      await cache.match('./index.html');
-      const network = fetch(event.request).then((response) => {
-        if (response && response.ok) cache.put(event.request, response.clone());
+      const network = fetch(event.request, { cache: 'no-store' }).then((response) => {
+        if (response && response.ok) cache.put('./index.html', response.clone());
         return response;
       }).catch(() => null);
-      event.waitUntil(network.catch(() => {}));
-      return cached || network.then((r) => r || cache.match('./index.html'));
+      /* Network-first for the app shell: a new Sanewise build replaces
+         the old cached index on the next open instead of lingering in
+         the Android WebView. Cache is only the offline fallback. */
+      return network.then((r) => r || cached || cache.match('./index.html'));
     })
   );
 });
