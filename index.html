@@ -782,7 +782,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.2.2-indigo-identity-message-actions-ios";
+var APP_VERSION="2027.3.0-page-switch-real-checklist";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -843,6 +843,30 @@ function pagePostsOf(pageId){
 function canManagePage(m,pg){
  if(!m||!pg)return false;
  return pg.ownerId===m.id||isAdmin(m);
+}
+/* Profile <-> Page identity. Persisted per account on this device.
+   Only the Page owner/admins may act as the Page; anyone else is
+   always their profile, whatever is stored. */
+function actingAsPage(m){
+ if(!m)return false;
+ var pg=officialPage();
+ if(!pg||!canManagePage(m,pg))return false;
+ try{return localStorage.getItem("sanewise_identity_"+m.id)==="page"}catch(e){return false}
+}
+function setActingIdentity(m,mode){
+ if(!m)return false;
+ if(mode==="page"&&!canManagePage(m,officialPage()))return false;
+ try{localStorage.setItem("sanewise_identity_"+m.id,mode==="page"?"page":"profile")}catch(e){}
+ return true;
+}
+function pageMarkHTML(size){
+ size=size||40;
+ return '<span class="logo-mark sm" style="width:'+size+'px;height:'+size+'px;border-radius:'+Math.round(size*.32)+'px;font-size:'+Math.round(size*.55)+'px;flex:none" aria-label="Sanewise Page">S</span>';
+}
+function isPagePost(p){
+ if(!p)return false;
+ var pg=officialPage();
+ return !!(p.pageId&&(pg?p.pageId===pg.id:true));
 }
 /* Safe link rendering for official page posts only: text is escaped first,
    then plain https links become clickable. User posts are never altered. */
@@ -1369,9 +1393,13 @@ function appHTML(m){
   '<div class="header-actions"><button type="button" class="conn-pill '+server.status+'" data-conn data-action="refresh-server" aria-label="Connection status. Tap to refresh.">'+connHTML()+'</button>'+
   '<button class="icon-btn hide-m" data-action="nav" data-view="chat" aria-label="Chats">'+icon("chat",20)+(msgN?'<span class="badge">'+msgN+"</span>":"")+"</button>"+
   '<button class="icon-btn" data-action="nav" data-view="notifications" aria-label="Notifications">'+icon("bell",20)+(notN?'<span class="badge">'+notN+"</span>":"")+"</button>"+
-  '<span data-action="open-profile" data-id="'+m.id+'">'+avatar(m,40,false)+"</span></div></header>"+
+  (actingAsPage(m)
+   ?'<span data-action="nav" data-view="menu" role="button" aria-label="Acting as Sanewise Page. Open Menu to switch profile">'+pageMarkHTML(40)+"</span>"
+   :'<span data-action="open-profile" data-id="'+m.id+'">'+avatar(m,40,false)+"</span>")+"</div></header>"+
   '<div class="layout"><aside class="sidebar">'+
-  '<button class="side-item" data-action="open-profile" data-id="'+m.id+'">'+avatar(m,36,false)+"<span>"+esc(m.name)+userTick(m,15)+"</span></button>"+
+  (actingAsPage(m)
+   ?'<button class="side-item" data-action="nav" data-view="page">'+pageMarkHTML(36)+"<span>Sanewise"+verifiedTick("pink",15,"Official Sanewise Page")+"<small style=\"display:block;color:var(--muted)\">Acting as Page</small></span></button>"
+   :'<button class="side-item" data-action="open-profile" data-id="'+m.id+'">'+avatar(m,36,false)+"<span>"+esc(m.name)+userTick(m,15)+"</span></button>")+
   side.map(function(s){return '<button class="side-item '+(ui.view===s[0]?"on":"")+'" data-action="nav" data-view="'+s[0]+'"><span class="ic">'+icon(s[1],19)+"</span><span>"+s[2]+"</span>"+(s[3]?'<span class="count">'+s[3]+"</span>":"")+"</button>"}).join("")+
   '<div class="side-title">More from Sane</div>'+
   SANE_APPS.slice(1,3).map(function(a){return '<button class="sane-app" '+(a.href?'data-action="open-link" data-href="'+a.href+'"':'data-action="nav" data-view="apps"')+'><span class="app-ic" style="background:'+a.grad+'">'+a.letter+"</span><span><b>"+a.name+"</b><small>"+a.desc.split(".")[0]+"</small></span></button>"}).join("")+
@@ -1545,9 +1573,10 @@ function storiesHTML(m){
   '<div class="status-row">'+own+rest+"</div></section>";
 }
 function composerHTML(m,groupId){
- var ph=groupId?"Write to the group…":"What's on your mind, "+m.name.split(" ")[0]+"?";
+ var asPage=!groupId&&actingAsPage(m);
+ var ph=groupId?"Write to the group…":asPage?"Post as Sanewise Page…":"What's on your mind, "+m.name.split(" ")[0]+"?";
  var kb=ui.composerPhoto?Math.max(1,Math.round(ui.composerPhoto.length*3/4/1024)):0;
- return '<section class="card card-pad"><div class="composer-top">'+avatar(m,44)+
+ return '<section class="card card-pad">'+(asPage?'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:800;font-size:14px">'+pageMarkHTML(26)+'Posting as Sanewise '+verifiedTick("pink",16,"Official Sanewise Page")+'<span class="official-chip">Page</span></div>':"")+'<div class="composer-top">'+(asPage?pageMarkHTML(44):avatar(m,44))+
   '<textarea id="composer-text" rows="1" placeholder="'+esc(ph)+'" aria-label="Create post"></textarea></div>'+
   (!groupId&&ui.composerPhoto?'<div class="composer-preview"><img src="'+esc(safeImgUrl(ui.composerPhoto))+'" alt="Photo to post"><span class="photo-meta">Photo ready · '+kb+' KB</span><button data-action="remove-composer-photo" aria-label="Remove photo">'+icon("x",17)+"</button></div>":"")+
   '<div class="composer-tools">'+
@@ -1556,7 +1585,8 @@ function composerHTML(m,groupId){
 }
 function postHTML(m,p){
  var a=userById(p.authorId)||{id:p.authorId,name:p.authorName||"Sanewise member",username:"member",color:hashColor(p.authorId),photo:""};
- var liked=p.likes.indexOf(m.id)>-1,saved=(DB.savedPosts[m.id]||[]).indexOf(p.id)>-1;
+ var asPagePost=isPagePost(p);
+ var liked=actingAsPage(m)?(p.pageLikes||[]).indexOf((officialPage()||{}).id)>-1:p.likes.indexOf(m.id)>-1,saved=(DB.savedPosts[m.id]||[]).indexOf(p.id)>-1;
  var open=ui.commentsOpen[p.id];
  var media="";
  var postPhoto=safeImgUrl(p.photo);
@@ -1574,11 +1604,15 @@ function postHTML(m,p){
  }
  var isGroup=!!p.groupId;
  var shares=shareCount(p.sharedFromId||p.id);
- var trustState=a.isVerified
+ var trustState=asPagePost
+  ?'<span class="trust-state">'+icon("shield",11)+'Official Page</span>'
+  :a.isVerified
   ?'<span class="trust-state">'+icon("shield",11)+'Verified identity</span>'
   :'<span class="trust-state building">Building trust</span>';
- return '<article class="card post'+(ui.highlightPostId===p.id?" highlight":"")+'" id="post-'+p.id+'"><div class="post-head">'+avatar(a,44)+
-  '<div class="meta"><span class="name" data-action="open-profile" data-id="'+a.id+'">'+esc(a.name)+"</span>"+userTick(a)+founderBadge(a)+" "+trustState+
+ return '<article class="card post'+(ui.highlightPostId===p.id?" highlight":"")+'" id="post-'+p.id+'"><div class="post-head">'+(asPagePost?pageMarkHTML(44):avatar(a,44))+
+  '<div class="meta">'+(asPagePost
+   ?'<span class="name" data-action="nav" data-view="page">Sanewise</span>'+verifiedTick("pink",17,"Official Sanewise Page")+" "+trustState
+   :'<span class="name" data-action="open-profile" data-id="'+a.id+'">'+esc(a.name)+"</span>"+userTick(a)+founderBadge(a)+" "+trustState)+
   '<div class="sub"><span>'+timeAgo(p.ts)+"</span>"+(p.edited?"<span>· edited</span>":"")+"<span>·</span>"+icon(isGroup?"users":"globe",13)+"<span>"+(isGroup?"Group post":(p.sharedFromId?"Shared post":"Public"))+"</span></div></div>"+
   '<span style="position:relative"><button class="icon-btn plain" data-action="post-menu" data-id="'+p.id+'" aria-label="Post options">'+icon("dots",20)+"</button>"+
   (ui.postMenu===p.id?'<span class="menu-pop">'+
@@ -1604,9 +1638,9 @@ function postHTML(m,p){
    '<button class="act-btn '+(saved?"saved":"")+'" data-action="save-post" data-id="'+p.id+'">'+icon("bookmark",20)+(saved?"Saved":"Save")+"</button></div>":"")+
   (!isGroup&&open?'<div class="comments">'+
     (p.comments.length?p.comments.map(function(c){var ca=userById(c.authorId)||{id:c.authorId,name:c.authorName||"Sanewise member",color:hashColor(c.authorId),photo:""};
-     return '<div class="comment">'+avatar(ca,34)+'<div><div class="bubble"><b>'+esc(ca.name)+userTick(ca,15)+founderBadge(ca)+"</b><span>"+plainText(c.text)+'</span></div><div class="c-meta"><span>'+timeAgo(c.ts)+"</span>"+(c.authorId===m.id?'<button data-action="delete-comment" data-post="'+p.id+'" data-id="'+c.id+'">Delete</button>':"")+"</div></div></div>"}).join(""):
+     return '<div class="comment">'+(c.pageId?pageMarkHTML(34):avatar(ca,34))+'<div><div class="bubble"><b>'+(c.pageId?'Sanewise'+verifiedTick("pink",15,"Official Sanewise Page"):esc(ca.name)+userTick(ca,15)+founderBadge(ca))+"</b><span>"+plainText(c.text)+'</span></div><div class="c-meta"><span>'+timeAgo(c.ts)+"</span>"+(c.authorId===m.id?'<button data-action="delete-comment" data-post="'+p.id+'" data-id="'+c.id+'">Delete</button>':"")+"</div></div></div>"}).join(""):
      '<p style="margin:0;color:var(--muted);font-size:14px">No comments yet — be the first to reply.</p>')+
-    '<form class="comment-form" data-post="'+p.id+'">'+avatar(m,34,false)+'<input name="text" placeholder="Write a comment…" autocomplete="off" aria-label="Write a comment"><button class="send-btn" style="width:40px;height:40px" aria-label="Send comment">'+icon("send",17)+"</button></form></div>":"")+
+    '<form class="comment-form" data-post="'+p.id+'">'+(actingAsPage(m)?pageMarkHTML(34):avatar(m,34,false))+'<input name="text" placeholder="'+(actingAsPage(m)?"Comment as Sanewise Page…":"Write a comment…")+'" autocomplete="off" aria-label="Write a comment"><button class="send-btn" style="width:40px;height:40px" aria-label="Send comment">'+icon("send",17)+"</button></form></div>":"")+
   "</article>";
 }
 function homeHTML(m){
@@ -2052,6 +2086,10 @@ function pageAvatarHTML(pg,cls){
 }
 function sortedPagePosts(pg){
  var posts=pagePostsOf(pg.id).slice();
+ (DB.posts||[]).filter(function(p){return p.pageId===pg.id}).forEach(function(p){
+  if(!posts.some(function(pp){return pp.feedPostId===p.id||pp.content===p.text&&Math.abs(pp.ts-p.ts)<120000}))
+   posts.push({id:"feed-"+p.id,feedPostId:p.id,pageId:pg.id,authorId:p.authorId,authorName:"Sanewise",content:p.text,photo:p.photo||"",ts:p.ts});
+ });
  var pinned=posts.filter(function(pp){return /^welcome to sanewise/i.test(pp.content||"")});
  var rest=posts.filter(function(pp){return pinned.indexOf(pp)<0})
    .sort(function(a,b){return b.ts-a.ts});
@@ -2841,6 +2879,7 @@ function applyServerData(d){
      pages=d.pages,pagePosts=d.pagePosts;
  if(pages)DB.pages=pages.map(mapPage);
  if(pagePosts)DB.pagePosts=pagePosts.map(mapPagePost);
+ if(d.pageFollows)DB.pageFollows=d.pageFollows;
  if(d.founder&&d.founder.length)DB.founderId=d.founder[0].id;
  if(profiles){
   var realUsers=profiles.map(mapProfile);
@@ -2853,26 +2892,35 @@ function applyServerData(d){
    if(earliest)DB.founderId=earliest.id;
   }
  }
- var likesByPost={},commentsByPost={};
- (likes||[]).forEach(function(r){(likesByPost[r.post_id]=likesByPost[r.post_id]||[]).push(r.user_id)});
+ var likesByPost={},pageLikesByPost={},commentsByPost={};
+ (likes||[]).forEach(function(r){
+  if(r.page_id)(pageLikesByPost[r.post_id]=pageLikesByPost[r.post_id]||[]).push(r.page_id);
+  else (likesByPost[r.post_id]=likesByPost[r.post_id]||[]).push(r.user_id);
+ });
  (comments||[]).slice().sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)}).forEach(function(r){
+  var cbody=r.body||"",cpage=r.page_id||null;
+  var cm2=/\n\n\[page:([0-9a-f-]{36})\]$/.exec(cbody);
+  if(cm2){cpage=cpage||cm2[1];cbody=cbody.slice(0,cm2.index)}
   (commentsByPost[r.post_id]=commentsByPost[r.post_id]||[]).push({id:r.id,authorId:r.author_id,authorName:r.author_name||"",
-   text:r.body||"",ts:r.created_at?new Date(r.created_at).getTime():Date.now()});
+   pageId:cpage,text:cbody,ts:r.created_at?new Date(r.created_at).getTime():Date.now()});
   ensureStub(r.author_id,r.author_name);
  });
  function parsePostRow(row,groupId){
   var content=row.content||"";
+  var pageId=row.page_id||null;
+  var pm=/\n\n\[page:([0-9a-f-]{36})\]$/.exec(content);
+  if(pm){pageId=pageId||pm[1];content=content.slice(0,pm.index)}
   var edited=/\n\n\(edited\)$/.test(content);
   if(edited)content=content.replace(/\n\n\(edited\)$/,"");
   if(row.image_url&&content==="Shared a photo")content="";
   ensureStub(row.author_id,row.author_name);
   var share=groupId?null:parseShare(content);
-  return {id:row.id,authorId:row.author_id,authorName:row.author_name||"",
+  return {id:row.id,authorId:row.author_id,authorName:row.author_name||"",pageId:pageId,
    text:share?share.comment:content,edited:edited,
    sharedFromId:share?share.id:null,sharedFromName:share?share.name:"",
    sharedFromUsername:share?share.username:"",sharedText:share?share.text:"",
    ts:row.created_at?new Date(row.created_at).getTime():Date.now(),
-   likes:groupId?[]:(likesByPost[row.id]||[]),comments:groupId?[]:(commentsByPost[row.id]||[]),
+   likes:groupId?[]:(likesByPost[row.id]||[]),pageLikes:groupId?[]:(pageLikesByPost[row.id]||[]),comments:groupId?[]:(commentsByPost[row.id]||[]),
    groupId:groupId||null,photo:groupId?"":safeImgUrl(row.image_url),server:true};
  }
  if(posts){
@@ -3178,9 +3226,10 @@ async function loadServerData(){
    sb.from("story_views").select("*").order("created_at",{ascending:false}).limit(1000),
    sb.from("calls").select("*").or("caller_id.eq."+myId+",receiver_id.eq."+myId).limit(50),
    sb.from("pages").select("*").order("created_at",{ascending:true}).limit(20),
-   sb.from("page_posts").select("*").order("created_at",{ascending:true}).limit(200)
+   sb.from("page_posts").select("*").order("created_at",{ascending:true}).limit(200),
+   sb.from("page_follows").select("*").limit(1000)
   ]);
-  var keys=["profiles","posts","friendships","messages","likes","comments","stories","groups","groupMembers","groupPosts","groupMessages","founder","storyViews","calls","pages","pagePosts"];
+  var keys=["profiles","posts","friendships","messages","likes","comments","stories","groups","groupMembers","groupPosts","groupMessages","founder","storyViews","calls","pages","pagePosts","pageFollows"];
   var d={};
   results.forEach(function(r,i){
    d[keys[i]]=r.error?null:r.data;
@@ -4271,24 +4320,52 @@ document.addEventListener("click",async function(e){
    if(!requireServer())break;
    if(ui.posting)break;ui.posting=true;
    var postBtn=document.getElementById("post-btn");if(postBtn){postBtn.disabled=true;postBtn.textContent="Posting…"}
-   var insP=gid
-    ?await sb.from("group_posts").insert({group_id:gid,author_id:m.id,author_name:m.name,content:text}).select("*").maybeSingle()
-    :await sb.from("posts").insert({author_id:m.id,author_name:m.name,content:text||"Shared a photo",image_url:ui.composerPhoto||null}).select("*").maybeSingle();
+   var asPagePost2=!gid&&actingAsPage(m),pgPost=officialPage();
+   var insP;
+   if(gid){
+    insP=await sb.from("group_posts").insert({group_id:gid,author_id:m.id,author_name:m.name,content:text}).select("*").maybeSingle();
+   }else if(asPagePost2&&pgPost){
+    insP=await sb.from("posts").insert({author_id:m.id,author_name:"Sanewise",page_id:pgPost.id,content:text||"Shared a photo",image_url:ui.composerPhoto||null}).select("*").maybeSingle();
+    if(insP.error&&/page_id|column|schema/i.test(insP.error.message))
+     insP=await sb.from("posts").insert({author_id:m.id,author_name:"Sanewise",content:(text||"Shared a photo")+"\n\n[page:"+pgPost.id+"]",image_url:ui.composerPhoto||null}).select("*").maybeSingle();
+    if(!insP.error){
+     var mirror=await sb.from("page_posts").insert({page_id:pgPost.id,author_id:m.id,author_name:"Sanewise",content:text||"Shared a photo",image_url:ui.composerPhoto||null});
+     if(mirror.error)console.warn("Page post mirror:",mirror.error.message);
+    }
+   }else{
+    insP=await sb.from("posts").insert({author_id:m.id,author_name:m.name,content:text||"Shared a photo",image_url:ui.composerPhoto||null}).select("*").maybeSingle();
+   }
    ui.posting=false;
    if(insP.error){toast("Post not sent: "+insP.error.message);if(postBtn){postBtn.disabled=false;postBtn.textContent="Post"}break}
    ui.composerPhoto="";ui.composerDraft="";
-   await loadServerData();render(true);toast(gid?"Posted to the group — live for every member":"Your post is live for everyone");
+   await loadServerData();render(true);toast(gid?"Posted to the group — live for every member":actingAsPage(m)?"Posted as Sanewise Page — live in the feed and on the Page":"Your post is live for everyone");
    break}
   case "like-post":{
    var p=DB.posts.find(function(x){return x.id===id});if(!p||p.groupId)break;
    if(!requireServer())break;
-   var i=p.likes.indexOf(m.id);
-   if(i>-1)p.likes.splice(i,1);else p.likes.push(m.id);
+   var likeAsPage=actingAsPage(m),likePg=officialPage();
+   var i=likeAsPage?(p.pageLikes||[]).indexOf(likePg?likePg.id:""):p.likes.indexOf(m.id);
+   if(likeAsPage){p.pageLikes=p.pageLikes||[];if(i>-1)p.pageLikes.splice(i,1);else if(likePg)p.pageLikes.push(likePg.id)}
+   else if(i>-1)p.likes.splice(i,1);else p.likes.push(m.id);
    render(true);
    var btn=document.querySelector('[data-action="like-post"][data-id="'+id+'"]');if(btn&&i<0){btn.classList.add("pop");setTimeout(function(){btn.classList.remove("pop")},220)}
-   var likeRes=i>-1
-    ?await sb.from("likes").delete().eq("post_id",id).eq("user_id",m.id)
-    :await sb.from("likes").insert({post_id:id,user_id:m.id});
+   var likeRes;
+   if(likeAsPage&&likePg){
+    likeRes=i>-1
+     ?await sb.from("likes").delete().eq("post_id",id).eq("user_id",m.id).eq("page_id",likePg.id)
+     :await sb.from("likes").insert({post_id:id,user_id:m.id,page_id:likePg.id});
+    if(likeRes.error&&/page_id|column|schema/i.test(likeRes.error.message)){
+     toast("Page reaction needs the page-switch SQL file run in Supabase first.");
+     likeRes={error:null};
+    }
+   }else{
+    likeRes=i>-1
+     ?await sb.from("likes").delete().eq("post_id",id).eq("user_id",m.id).is("page_id",null)
+     :await sb.from("likes").insert({post_id:id,user_id:m.id});
+    if(likeRes.error&&/page_id|column|schema/i.test(likeRes.error.message))
+     likeRes=i>-1?await sb.from("likes").delete().eq("post_id",id).eq("user_id",m.id)
+                  :await sb.from("likes").insert({post_id:id,user_id:m.id});
+   }
    if(likeRes.error&&!/duplicate|unique/i.test(likeRes.error.message)){
     toast("Like not saved: "+likeRes.error.message);
    }
@@ -5280,7 +5357,14 @@ document.addEventListener("submit",async function(e){
   var text=String(fd.get("text")||"").trim();if(!text)return;
   var p=DB.posts.find(function(x){return x.id===form.getAttribute("data-post")});if(!p||p.groupId)return;
   if(!requireServer())return;
-  var cIns=await sb.from("comments").insert({post_id:p.id,author_id:m.id,author_name:m.name,body:text}).select("*").maybeSingle();
+  var cAsPage=actingAsPage(m),cPg=officialPage(),cIns;
+  if(cAsPage&&cPg){
+   cIns=await sb.from("comments").insert({post_id:p.id,author_id:m.id,author_name:"Sanewise",page_id:cPg.id,body:text}).select("*").maybeSingle();
+   if(cIns.error&&/page_id|column|schema/i.test(cIns.error.message))
+    cIns=await sb.from("comments").insert({post_id:p.id,author_id:m.id,author_name:"Sanewise",body:text+"\n\n[page:"+cPg.id+"]"}).select("*").maybeSingle();
+  }else{
+   cIns=await sb.from("comments").insert({post_id:p.id,author_id:m.id,author_name:m.name,body:text}).select("*").maybeSingle();
+  }
   if(cIns.error){toast("Comment not sent: "+cIns.error.message);return}
   await loadServerData();render(true);
   var f2=document.querySelector('.comment-form[data-post="'+p.id+'"] input');if(f2)f2.focus();
@@ -5469,20 +5553,56 @@ function verifyHTML(m){
 }
 
 /* ---- getting started / first 100 ---- */
+function classGroup(){
+ return cleanGroups().find(function(g){return /evansdev digital skills class/i.test(g.name)})||
+        cleanGroups().find(function(g){return /digital skills|class/i.test(g.name)})||null;
+}
+function followingOfficial(m){
+ var pg=officialPage();if(!pg)return false;
+ if((DB.pageFollows||[]).some(function(r){return r.page_id===pg.id&&r.user_id===m.id}))return true;
+ var d=getMine(m);return !!(d.page&&d.page.following&&d.page.followServer);
+}
+function profileComplete(m){
+ return !!(safeImgUrl(m.photo)&&m.name&&m.name.trim().split(/\s+/).length>1&&m.username&&m.bio&&m.bio.trim().length>=20);
+}
+function profileMissing(m){
+ var miss=[];
+ if(!safeImgUrl(m.photo))miss.push("profile photo");
+ if(!(m.name&&m.name.trim().split(/\s+/).length>1))miss.push("full name");
+ if(!m.username)miss.push("username");
+ if(!(m.bio&&m.bio.trim().length>=20))miss.push("bio");
+ return miss;
+}
 function startedHTML(m){
- var d=getMine(m);
+ var d=getMine(m),pg=officialPage(),cg=classGroup();
+ var vState=verifyState(m);
  var steps=[
-  {label:"Complete your profile",done:!!(safeImgUrl(m.photo)&&m.bio&&m.bio.trim().length>=20),act:"edit-profile27"},
-  {label:"Verify your email",done:!!emailVerified(),act:"go-settings"},
-  {label:"Join or create a community",done:cleanGroups().some(function(g){return isGroupMember(g,m.id)}),act:"go-groups"},
-  {label:"Invite your class or community",done:!!d.invited,act:"invite-people"},
-  {label:"Follow the official Page",done:!!(d.page&&d.page.following),act:"go-page"},
-  {label:"Start verification",done:verifyState(m)!=="not-eligible",act:"go-verify"}
+  {label:"Complete your profile",sub:profileComplete(m)?"Photo, name, username and bio are saved.":"Still needed: "+profileMissing(m).join(", ")+". Tap to fill and save.",done:profileComplete(m),act:"edit-profile27"},
+  {label:"Verify your email",sub:emailVerified()?"Your email address is confirmed.":"Confirm the email on your account.",done:!!emailVerified(),act:"go-settings"},
+  {label:"Join or create a community",sub:cleanGroups().some(function(g){return isGroupMember(g,m.id)})?"You belong to a Sanewise community.":(m.username==="solostartup"?"Tap to create Evansdev Digital Skills Class now.":"Tap to find or create your community."),done:cleanGroups().some(function(g){return isGroupMember(g,m.id)}),act:m.username==="solostartup"&&!cg?"create-class-community":"go-groups"},
+  {label:"Invite your class or community",sub:d.invited?"Invite link shared from this device.":"Tap to copy or share the real invite link.",done:!!d.invited,act:"invite-people"},
+  {label:"Follow the official Page",sub:followingOfficial(m)?"You follow Sanewise Page.":"Tap to follow Sanewise Page now.",done:followingOfficial(m),act:followingOfficial(m)?"go-page":"follow-official-page"},
+  {label:"Start verification",sub:vState==="verified"?"You carry the pink verification tick.":vState==="pending"?"Your request is with an admin.":"See your verification steps in the Trust centre.",done:vState==="verified"||vState==="pending",act:"go-verify"}
  ];
- var done=steps.filter(function(s){return s.done}).length;
- if(done===steps.length)return "";
+ var done=steps.filter(function(x){return x.done}).length;
+ if(done===steps.length)return '<section class="card card-pad"><h3 style="margin:0 0 4px">Get started on Sanewise</h3><p style="color:var(--muted);margin:0">All '+steps.length+' steps done. Real people, trusted communities, and opportunities.</p><div class="s27-progress" style="margin-top:10px"><i style="width:100%"></i></div></section>';
  return '<section class="card card-pad"><h3 style="margin:0 0 4px">Get started on Sanewise</h3><p style="color:var(--muted);margin:0 0 12px">Real people, trusted communities, and opportunities. '+done+" of "+steps.length+' done.</p><div class="s27-progress" style="margin-bottom:10px"><i style="width:'+Math.round(done/steps.length*100)+'%"></i></div>'+
- steps.map(function(s){return '<button class="s27-row" style="padding:10px 0" data-act27="'+s.act+'"><span class="s27-pill '+(s.done?"good":"")+'">'+(s.done?"Done":"Do it")+'</span><span class="info"><b style="font-size:14.5px">'+s.label+'</b></span>'+icon("chev",17)+'</button>'}).join("")+'</section>';
+ steps.map(function(x){return '<button class="s27-row" style="padding:10px 0" data-act27="'+x.act+'"><span class="s27-pill '+(x.done?"good":"")+'">'+(x.done?"Done":"Do it")+'</span><span class="info"><b style="font-size:14.5px">'+x.label+'</b><small>'+esc27(x.sub)+'</small></span>'+icon("chev",17)+'</button>'}).join("")+'</section>';
+}
+function switcherHTML(m){
+ var pg=officialPage();
+ if(!pg||!canManagePage(m,pg))return "";
+ var asPage=actingAsPage(m);
+ function identRow(active,ava,name,sub,act,label){
+  return '<div class="s27-row" style="cursor:default">'+ava+'<span class="info"><b>'+name+'</b><small>'+sub+'</small></span>'+
+   (active?'<span class="s27-pill good">Active</span>':'<button class="btn btn-primary btn-sm" style="width:auto" data-act27="'+act+'">'+label+'</button>')+'</div>';
+ }
+ return '<section class="card" style="overflow:hidden"><h3 style="margin:0;padding:15px 15px 2px">Switch account</h3>'+
+  '<p style="color:var(--muted);margin:0;padding:0 15px 8px">Act as yourself, or as the Sanewise Page. Posts, comments and reactions follow the active identity.</p>'+
+  identRow(!asPage,avatar(m,46,false),esc27(m.name)+userTick(m,15),"@"+esc27(m.username)+" · Your profile","switch-to-profile","Switch")+
+  identRow(asPage,pageMarkHTML(46),"Sanewise"+verifiedTick("pink",16,"Official Sanewise Page"),"@sanewise · Official Page","switch-to-page","Switch")+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 15px 15px">'+
+  btn("View Page","go-page")+btn("Page inbox","page-inbox")+btn("Page notifications","go-notifications")+'</div></section>';
 }
 function shortcutsHTML(m){
  var d=getMine(m);
@@ -5548,7 +5668,7 @@ function pageToolsHTML(m,pg){
  var avg=reviews.length?(reviews.reduce(function(a,r){return a+r.stars},0)/reviews.length).toFixed(1):null;
  return '<section class="card card-pad"><h3 style="margin:0 0 4px">Page tools</h3><p style="color:var(--muted);margin:0">Follow this Page, contact it, see services and events, and leave a review.</p>'+
  '<div class="s27-tools">'+
- btn(p.following?"Following":"Follow Page","page-toggle","following",p.following?"btn-grey":"btn-primary")+
+ btn(followingOfficial(m)?"Following":"Follow Page","page-toggle","following",followingOfficial(m)?"btn-grey":"btn-primary")+
  btn(p.liked?"Liked":"Like Page","page-toggle","liked")+
  btn(p.saved?"Saved":"Save Page","page-toggle","saved")+
  btn(icon("chat",15)+" Message Page","page-message",pg.id)+
@@ -5576,7 +5696,7 @@ function pagesHTML(m){
 
 /* ---- hub / opportunities / communities ---- */
 function hubHTML(m){
- return head("Menu","Sanewise — real people, trusted communities, and opportunities.")+startedHTML(m)+shortcutsHTML(m)+
+ return head("Menu","Sanewise — real people, trusted communities, and opportunities.")+switcherHTML(m)+startedHTML(m)+shortcutsHTML(m)+
  '<div class="s27-grid">'+
  tile("home","Feed","Posts and stories from your people.","go-home","linear-gradient(135deg,#5b3df0,#2a1a7a)")+
  tile("play","Watch live and reels","Public live sessions and video posts.","go-watch","linear-gradient(135deg,#7c3aed,#4c1d95)")+
@@ -5839,6 +5959,20 @@ groupThreadHTML=function(m,g){
  (s.announcementOnly&&role!=="owner"&&role!=="admin"?'<div style="padding:10px 14px;background:rgba(245,158,11,.15);font-size:14px">Announcement group — only admins can send messages here.</div>':"");
  return bar+_groupThread(m,g);
 };
+var _notificationsHTML=notificationsHTML;
+notificationsHTML=function(m){
+ var pg=officialPage(),html=_notificationsHTML(m);
+ if(!pg||!canManagePage(m,pg))return html;
+ var pagePosts=(DB.posts||[]).filter(function(p){return p.pageId===pg.id});
+ var likes=pagePosts.reduce(function(n,p){return n+(p.likes||[]).length},0);
+ var comments=pagePosts.reduce(function(n,p){return n+(p.comments||[]).length},0);
+ var followers=(DB.pageFollows||[]).filter(function(r){return r.page_id===pg.id}).length;
+ var section='<section class="card" style="overflow:hidden;margin-bottom:14px"><h3 style="margin:0;padding:15px 15px 2px">Sanewise Page activity</h3>'+
+  '<p style="color:var(--muted);margin:0;padding:0 15px 10px">Separate from your profile notifications.'+(actingAsPage(m)?" You are acting as the Page now.":" Switch to the Page in Menu to act as Sanewise.")+'</p>'+
+  row("flag",pagePosts.length+" Page post"+(pagePosts.length===1?"":"s"),likes+" reactions · "+comments+" comments · "+followers+" recorded followers","go-page")+
+  row("chat","Page inbox","Messages to the Page arrive in your chats.","page-inbox")+'</section>';
+ return section+html;
+};
 var _pageHTML=pageHTML;
 pageHTML=function(m){var pg=officialPage();return _pageHTML(m)+(pg?pageToolsHTML(m,pg):"")};
 var _menuHTML=menuHTML; menuHTML=function(m){return hubHTML(m)};
@@ -5891,6 +6025,26 @@ try{
  if(qs.get("call")){ui.view="videocall";ui.param=qs.get("call")}
 }catch(e){}
 
+async function toggleFollowOfficial(m){
+ var pg=officialPage();
+ if(!pg){toast("The official Sanewise Page is still loading. Try again in a moment.");return}
+ if(!requireServer())return;
+ var following=followingOfficial(m);
+ var res=following
+  ?await sb.from("page_follows").delete().eq("page_id",pg.id).eq("user_id",m.id)
+  :await sb.from("page_follows").insert({page_id:pg.id,user_id:m.id});
+ if(res.error){
+  if(/page_follows|relation|schema|cache/i.test(res.error.message)){
+   putMine(m,function(d){d.page=d.page||{};d.page.following=!following;d.page.followServer=false});
+   toast(following?"Unfollowed on this device. Run the page-switch SQL file to record follows on the server.":"Following on this device. Run the page-switch SQL file so the follow is recorded on the server for everyone.");
+   render(true);return;
+  }
+  toast("Follow not saved: "+res.error.message);return;
+ }
+ putMine(m,function(d){d.page=d.page||{};d.page.following=!following;d.page.followServer=true});
+ await loadServerData();render(true);
+ toast(following?"You unfollowed the Sanewise Page.":"You now follow the Sanewise Page.");
+}
 /* ---- actions ---- */
 document.addEventListener("click",async function(e){
  var el=e.target.closest("[data-act27]");if(!el)return;
@@ -5904,16 +6058,53 @@ document.addEventListener("click",async function(e){
  if(navMap[act]){go(navMap[act]);if(act==="go-admin")fetchAdminData();return}
  try{
  switch(act){
-  case "edit-profile27":editProfileModal(m);break;
+  case "edit-profile27":{
+   if(m.username==="solostartup"){
+    if(!ui.editName)ui.editName="Solomon Azubuike";
+    if(!(m.bio&&m.bio.trim().length>=20)&&ui.editBio==null)
+     ui.editBio="Founder of Sanewise by Sane. Web developer and digital-skills teacher guiding learners to build, grow and monetise their skills.";
+   }
+   editProfileModal(m);break}
   case "toggle-lowdata":{
    putMine(m,function(d){d.lowData=!d.lowData});applyLowData(m);render(true);
    toast(getMine(m).lowData?"Low-data mode is on. Images load gently and animation is reduced.":"Low-data mode is off.");break}
   case "toggle-archived":ui.showArchived27=!ui.showArchived27;render(true);break;
+  case "switch-to-page":{
+   if(setActingIdentity(m,"page")){toast("You are now acting as Sanewise Page. Posts and comments will carry the Page name and pink tick.");go("home")}
+   else toast("Only the Page owner and admins can act as the Sanewise Page.");
+   break}
+  case "switch-to-profile":{
+   setActingIdentity(m,"profile");toast("You are back on your profile, "+m.name.split(" ")[0]+".");render(true);break}
+  case "page-inbox":{
+   if(canManagePage(m,officialPage())){go("chat");toast("Page inbox: messages people send to the Sanewise Page arrive in your chats.")}
+   else{var pgm2=officialPage();if(pgm2&&pgm2.ownerId){ui.chatWith=pgm2.ownerId;ui.chatGroupId=null;go("chat")}}
+   break}
+  case "follow-official-page":{await toggleFollowOfficial(m);break}
+  case "create-class-community":{
+   if(!requireServer())break;
+   var existing=classGroup();
+   if(existing){go("group",existing.id);break}
+   var cgIns=await sb.from("groups").insert({name:"Evansdev Digital Skills Class",description:"Learn a digital skill on Sanewise — web development, social media, content creation, video editing, graphics, AI tools and more — with guidance until you monetise it.",owner_id:m.id,privacy:"public"}).select("*").maybeSingle();
+   if(cgIns.error&&/privacy|column|schema/i.test(cgIns.error.message))
+    cgIns=await sb.from("groups").insert({name:"Evansdev Digital Skills Class",description:"Learn a digital skill on Sanewise with guidance until you monetise it.",owner_id:m.id}).select("*").maybeSingle();
+   if(cgIns.error||!cgIns.data){toast("Class community not created: "+(cgIns.error?cgIns.error.message:"no response"));break}
+   var cgMem=await insertGroupMember(cgIns.data.id,m.id,"accepted","owner");
+   if(cgMem.error&&!/duplicate|unique/i.test(cgMem.error.message))toast("Community created, joining needs attention: "+cgMem.error.message);
+   await loadServerData();render(true);
+   toast("Evansdev Digital Skills Class is live. Now invite your class with the invite link.");
+   break}
   case "invite-people":{
-   var link=location.origin+location.pathname;
-   putMine(m,function(d){d.invited=true});
-   if(navigator.share){try{await navigator.share({title:"Join me on Sanewise",text:"Join me on Sanewise — real people, trusted communities, and opportunities.",url:link})}catch(err){}}
-   else if(navigator.clipboard){await navigator.clipboard.writeText(link);toast("Invite link copied. Send it to your class or community.")}
+   var cg2=classGroup();
+   var link=location.origin+location.pathname+(cg2?"?group="+encodeURIComponent(cg2.id):"");
+   var shared=false;
+   if(navigator.share){
+    try{await navigator.share({title:"Join me on Sanewise",text:"Join me on Sanewise — real people, trusted communities, and opportunities.",url:link});shared=true}catch(err){shared=false}
+   }
+   if(!shared&&navigator.clipboard){
+    try{await navigator.clipboard.writeText(link);shared=true;toast("Invite link copied: "+link)}catch(err){}
+   }
+   if(shared)putMine(m,function(d){d.invited=true;d.inviteLink=link});
+   else toast("Invite link: "+link);
    render(true);break}
   case "copy-text":if(navigator.clipboard){await navigator.clipboard.writeText(id);toast("Invite link copied.")}break;
   case "share-text":
@@ -5981,8 +6172,9 @@ document.addEventListener("click",async function(e){
   case "attach-contact":{
    closeModal();var ct=prompt("Contact name and phone number to share");if(ct)await sendGroupText(m,id,"Contact: "+ct);break}
   case "page-toggle":{
+   if(id==="following"){await toggleFollowOfficial(m);break}
    putMine(m,function(d){d.page=d.page||{};d.page[id]=!d.page[id]});render(true);
-   toast(id==="following"?"Page follow updated.":id==="liked"?"Page like updated.":"Page saved on this device.");break}
+   toast(id==="liked"?"Page like updated on this device.":"Page saved on this device.");break}
   case "page-message":{var pg=officialPage();if(pg&&pg.ownerId){ui.chatWith=pg.ownerId;ui.chatGroupId=null;go("chat")}else toast("Page messaging will open when the Page owner is available.");break}
   case "page-review":{
    var stars=prompt("How many stars? Write 1 to 5","5");if(!stars)break;
