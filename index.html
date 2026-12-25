@@ -782,7 +782,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.3.3-checklist-menu-only";
+var APP_VERSION="2027.3.4-android-app-notifications";
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -810,6 +810,58 @@ function inSanewiseApp(){
  }catch(e){}
  return false;
 }
+/* Android app bridge: the installed APK exposes window.SanewiseAndroid.
+   Android WebView has no Web Push, so inside the app notifications are
+   native. An older APK without the bridge is told to update, never that
+   notifications are "not supported on the browser". */
+function androidBridge(){
+ try{return (window.SanewiseAndroid&&typeof window.SanewiseAndroid.getNotificationStatus==="function")?window.SanewiseAndroid:null}catch(e){return null}
+}
+function inAndroidApp(){return /SanewiseAndroid\//i.test(navigator.userAgent||"")||!!androidBridge()}
+function appNotificationStatus(){
+ var b=androidBridge();if(!b)return inAndroidApp()?"update-needed":"browser";
+ try{return b.getNotificationStatus()}catch(e){return "default"}
+}
+async function syncNativeSession(){
+ var b=androidBridge();if(!b||!sb)return;
+ try{
+  var res=await sb.auth.getSession();
+  var session=res&&res.data?res.data.session:null;
+  if(session&&session.user)b.setSession(JSON.stringify(session));
+  else b.clearSession();
+ }catch(e){}
+}
+function clearNativeSession(){var b=androidBridge();if(b){try{b.clearSession()}catch(e){}}}
+async function enableAppNotifications(){
+ var b=androidBridge();
+ if(!b){toast("Please update the Sanewise app to turn on notifications. Tap Download Android App, install the update, then open Sanewise.");render(true);return}
+ await syncNativeSession();
+ try{b.requestNotifications()}catch(e){}
+ var tries=0;
+ var check=function(){
+  tries++;
+  if(appNotificationStatus()==="granted"){
+   try{b.testNotification()}catch(e){}
+   toast("App notifications are on — messages, calls, likes, comments and follows will alert you here.");
+   render(true);return;
+  }
+  if(tries<24){setTimeout(check,500);return}
+  toast("Notifications are not allowed yet. Allow Sanewise in your phone Settings, Apps, Sanewise, Notifications, then tap again.");
+  render(true);
+ };
+ setTimeout(check,400);
+}
+function testAppNotification(){
+ var b=androidBridge();
+ if(b){
+  if(appNotificationStatus()!=="granted"){enableAppNotifications();return}
+  try{b.testNotification()}catch(e){}
+  toast("Test notification sent — check the top of your phone.");
+  return;
+ }
+ enablePushNotifications();
+}
+window.addEventListener("sanewise-notification-permission",function(){render(true)});
 function isAppInstalled(){
  if(inSanewiseApp())return true;
  if(isStandaloneApp())return true;
@@ -1239,6 +1291,7 @@ async function syncPushSubscription(){
  }catch(e){console.warn("Push sync:",e)}
 }
 async function enablePushNotifications(){
+ if(inAndroidApp()){await enableAppNotifications();return}
  if(isIOSDevice()&&!isStandaloneApp()){
   toast("On iPhone, first add Sanewise to your Home Screen, open it from there, then turn on notifications.");
   return;
@@ -1266,6 +1319,12 @@ async function enablePushNotifications(){
  render(true);
 }
 function pushStatusText(){
+ if(inAndroidApp()){
+  var appStatus=appNotificationStatus();
+  if(appStatus==="granted")return "Notifications on in this app";
+  if(appStatus==="update-needed")return "Update the Sanewise app to turn on notifications";
+  return "Off — tap Enable app notifications";
+ }
  if(isIOSDevice()&&!isStandaloneApp())return "Install Sanewise to Home Screen first (iPhone requirement)";
  if(!pushSupported())return "Not supported on this browser";
  if(Notification.permission==="denied")return "Blocked in phone or browser settings";
@@ -1276,6 +1335,14 @@ function pushStatusText(){
  return "Allowed — tap to finish registration";
 }
 function pushBannerHTML(){
+ if(inAndroidApp()){
+  var appStatus=appNotificationStatus();
+  if(appStatus==="granted")return "";
+  if(appStatus==="update-needed"){
+   return '<section class="card push-banner" aria-label="Update Sanewise app"><div class="push-top"><span class="push-ic">'+icon("bell",28)+'</span><span><h3>Update Sanewise for notifications</h3><p>Your installed app is an older version. Download the update, install it over this app, then notifications for messages, calls, likes, comments and follows will work here.</p></span></div><a class="btn push-btn" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">'+icon("download",20)+' Download Android App update</a></section>';
+  }
+  return '<section class="card push-banner" aria-label="Enable app notifications"><div class="push-top"><span class="push-ic">'+icon("bell",28)+'</span><span><h3>Enable app notifications</h3><p>Get alerted for new messages, calls, likes, comments, follows and group activity, even when Sanewise is closed.</p></span></div><button class="btn push-btn" data-action="enable-notifications">'+icon("bell",20)+' Enable app notifications</button></section>';
+ }
  var st=pushState();
  if(st.subscribed&&st.serverSaved)return "";
  var denied=(typeof Notification!=="undefined"&&Notification.permission==="denied");
@@ -1306,6 +1373,14 @@ if("serviceWorker" in navigator){
 }
 
 function notifyPopup(title,body,action,id){
+ var bridge=androidBridge();
+ if(bridge&&document.visibilityState==="hidden"){
+  var route=action==="open-chat"&&id?"?view=chat&with="+encodeURIComponent(id)
+   :action==="open-group-chat"&&id?"?view=group&group="+encodeURIComponent(id)
+   :"?view=notifications";
+  try{bridge.showNotification(title,body||"",route,(action||"notice")+"_"+(id||title)+"_"+Date.now())}catch(e){}
+  return;
+ }
  if(document.visibilityState==="hidden"&&typeof Notification!=="undefined"&&Notification.permission==="granted"){
   ensureServiceWorker().then(function(reg){
    if(reg&&reg.showNotification){
@@ -1716,7 +1791,7 @@ function apkDownloadHTML(){
  var ios='<button class="btn btn-soft" data-action="install-app">Add to Home Screen (iPhone)</button>';
  return '<section class="card card-pad" aria-label="Download Sanewise Android app">'+
   '<h3 style="margin:0 0 4px">Sanewise Android App</h3>'+
-  '<p style="color:var(--muted);margin:0 0 12px">Version 1.0.0 · about 54 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
+  '<p style="color:var(--muted);margin:0 0 12px">Version 1.1.0 · about 66 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
   '<div style="display:flex;gap:9px;flex-wrap:wrap">'+(iphone?ios+dl:dl+ios)+'</div>'+
   (iphone?'<p style="color:var(--muted);margin:10px 0 0;font-size:14px"><b>iPhone:</b> open Sanewise in Safari, tap Share, then Add to Home Screen. The APK link above is for sharing with Android users.</p>':steps)+
   '<p style="color:var(--muted);margin:10px 0 0;font-size:13px;word-break:break-all">'+APK_URL+'</p></section>';
@@ -2265,7 +2340,8 @@ function settingsHTML(m){
   '<div class="settings-group-title">Privacy & notifications</div>'+
   '<div class="card" style="overflow:hidden">'+
   setRow("lock","Privacy & security","Private account, blocked people and how your data is protected","","nav-privacy")+
-  setRow("bell","Turn on notifications","Messages, posts and incoming voice calls — "+pushStatusText(),"","enable-notifications")+
+  setRow("bell",inAndroidApp()?"App notifications":"Turn on notifications","Messages, calls, likes, comments and follows — "+pushStatusText(),"","enable-notifications")+
+  (inAndroidApp()?setRow("bell","Test notification","Send a test alert to this phone now","","test-notification"):"")+
   "</div>"+
   '<div class="settings-group-title">Preferences</div>'+
   '<div class="card" style="overflow:hidden">'+
@@ -2382,7 +2458,8 @@ function privacyHTML(m){
   '<div class="card" style="overflow:hidden">'+
   '<div class="set-row"><span class="ic">'+icon("lock",20)+'</span><span class="info"><b>Private account</b><small>Only your friends can see your posts and stories. People can still find you and send a friend request.</small></span>'+
   '<button class="switch '+(m.isPrivate?"on":"")+'" data-action="toggle-private" aria-label="Toggle private account"></button></div>'+
-  setRow("bell","Turn on notifications","Currently: "+notifState,"","enable-notifications")+
+  setRow("bell",inAndroidApp()?"App notifications":"Turn on notifications","Currently: "+notifState,"","enable-notifications")+
+  (inAndroidApp()?setRow("bell","Test notification","Send a test alert to this phone now","","test-notification"):"")+
   setRow("shield","Change password","Strong passwords keep your account safe","","change-password")+
   (emailVerified()
    ? '<div class="set-row"><span class="ic">'+icon("mail",20)+'</span><span class="info"><b>Email verification</b><small>Your email address is verified.</small></span><span class="status-pill">Verified</span></div>'
@@ -2428,7 +2505,7 @@ function helpHTML(m){
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Everything here is real</h3><p style="margin:0;color:var(--muted)">There are no sample posts, sample people or demo accounts on Sanewise. Posts, likes, comments, stories (visible for 24 hours), groups, friends, messages, voice notes and voice calls are all live. If a page looks empty, it is truly empty — be the first to post, create the first group, or invite your people. Only small device preferences (dark mode, saved posts, hidden posts and your blocked list) stay on this phone.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Privacy & security</h3><p style="margin:0 0 13px;color:var(--muted)">Private messages can only be read by you and the person you are chatting with. Other people never see your email address, and private accounts and private groups hide content from people who are not approved.</p><button class="btn btn-soft" data-action="nav" data-view="privacy">Privacy & security</button></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The official Sanewise page</h3><p style="margin:0 0 13px;color:var(--muted)">The official page is named <b>Sanewise</b> (@sanewise) and carries a <b>pink verification tick</b>. It is managed by Solomon Azubuike, visible to signed-in members, and contains guides on how to use Sanewise and how to invite your people.</p><button class="btn btn-soft" data-action="nav" data-view="page">Open the official page</button></section>'+
-  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 1.0.0, about 54 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
+  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 1.1.0, about 66 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Private calls and public Live</h3><p style="margin:0;color:var(--muted)"><b>Private video calls</b> live inside your chats and groups only — they are not public and do not appear in Watch. <b>Go Live</b> is the public feature: anyone with your live link can watch, comment and react.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Email verification and installing</h3><p style="margin:0;color:var(--muted)">New accounts verify their email before logging in. If the email does not arrive, check Spam or Promotions, then use <b>Resend verification email</b>. Phone verification is coming soon and needs an SMS provider. To install Sanewise, use the install prompt or Settings — once installed on a device, the prompt will not appear there again.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The Sane family</h3><p style="margin:0 0 13px;color:var(--muted)">Sanewise and GbeseBook are live today under Sane. More apps are coming — we\'re not competing with anybody, we\'re just starting.</p><button class="btn btn-soft" data-action="nav" data-view="apps">See Sane apps</button></section>'+
@@ -2897,7 +2974,7 @@ async function enterSession(authUser,draft){
   DB.lastRealUser=authUser.id;DB.messages={};DB.groupMessages={};DB.friendships=[];DB.requests=[];
   DB.posts=[];DB.groups=[];DB.stories=[];DB.notifications={};DB.pages=[];DB.pagePosts=[];DB.users=DB.users.filter(function(u){return u.id===authUser.id});server.sig=null;server.postsLoaded=false;server.pagesLoaded=false;
  }
- DB.session=authUser.id;saveDB();render();startLive();syncPushSubscription();applyNotificationTarget();
+ DB.session=authUser.id;saveDB();render();startLive();syncPushSubscription();syncNativeSession();applyNotificationTarget();
  var changed=await loadServerData();
  if(typeof refreshChecklistData==="function")await refreshChecklistData(true);
  if(changed)preserveAndRender();else render(true);
@@ -3448,9 +3525,10 @@ function wireAuthListener(){
  server.wired=true;
  sb.auth.onAuthStateChange(function(event,session){
   if(event==="SIGNED_OUT"){
+   clearNativeSession();
    server.checkingSession=false;cleanupVoiceCall();server.user=null;server.enteredFor=null;purgePrivateCache();saveDB();render();
   }else if(event==="TOKEN_REFRESHED"&&session&&session.user){
-   server.user=session.user;
+   server.user=session.user;syncNativeSession();
   }else if(session&&session.user&&server.enteredFor!==session.user.id){
    setTimeout(function(){enterSession(session.user,null)},0);
   }
@@ -4491,6 +4569,7 @@ document.addEventListener("click",async function(e){
    '<div class="field"><label>New password</label><input name="next" id="new-password" type="password" placeholder="At least 8 characters" required><div id="pw-meter"></div><div class="err" id="pass-err"></div></div>'+
    '<button class="btn btn-primary" type="submit">Update password</button></form>');break;
   case "logout":
+   clearNativeSession();
    await endVoiceCall(null,true);
    if(sb)await sb.auth.signOut();
    server.user=null;server.enteredFor=null;purgePrivateCache();ui.view="home";ui.chatWith=null;ui.chatGroupId=null;ui.groupInfoId=null;ui.replyTo=null;if(ui.voiceState!=="idle")cancelVoiceNote();saveDB();render();toast("Logged out. See you soon.");break;
@@ -4859,6 +4938,7 @@ document.addEventListener("click",async function(e){
    await loadServerData();closeModal();render(true);toast("Official post deleted");
    break}
   case "enable-notifications":{await enablePushNotifications();break}
+  case "test-notification":{testAppNotification();break}
   case "admin-toggle-ban":{
    if(!isAdmin(m)||id===m.id)break;
    var banUser=userById(id);
