@@ -782,7 +782,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.4.0-app-2";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.4.1-app-2-back";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1423,7 +1423,24 @@ function notifyPopup(title,body,action,id){
  }
  toast(title+(body?" — "+body:""),action,id);
 }
-function go(view,param){ui.view=view;ui.param=param||null;ui.postMenu=null;render();window.scrollTo(0,0);if((view==="menu"||view==="hub"||view==="home")&&typeof refreshChecklistData==="function")refreshChecklistData(true)}
+var viewStack=[];
+function go(view,param){
+ if(ui.view&&ui.view!==view){viewStack.push({view:ui.view,param:ui.param,chatWith:ui.chatWith,chatGroupId:ui.chatGroupId});if(viewStack.length>30)viewStack.shift()}
+ ui.view=view;ui.param=param||null;ui.postMenu=null;render();window.scrollTo(0,0);if((view==="menu"||view==="hub"||view==="home")&&typeof refreshChecklistData==="function")refreshChecklistData(true)}
+/* Phone Back button: step back inside Sanewise, never close the app. */
+window.__sanewiseBack=function(){
+ try{
+  var overlay=document.getElementById("overlay-root");
+  if(overlay&&overlay.innerHTML){closeModal();return true}
+  if(ui.postMenu||ui.msgMenu||ui.emojiOpen){ui.postMenu=null;ui.msgMenu=null;ui.emojiOpen=false;render(true);return true}
+  if(ui.view==="chat"){ui.chatWith=null;ui.chatGroupId=null;ui.replyTo=null;go("chats");return true}
+  var prev=viewStack.pop();
+  if(prev&&prev.view){ui.chatWith=prev.chatWith||null;ui.chatGroupId=prev.chatGroupId||null;ui.view=prev.view;ui.param=prev.param||null;ui.postMenu=null;render();window.scrollTo(0,0);return true}
+  if(ui.view!=="home"){go("home");return true}
+  toast("You are already on Home");
+  return true;
+ }catch(e){return true}
+};
 function bootLoadingHTML(){
  return '<div class="boot-loading" role="status" aria-label="Loading Sanewise"><div class="boot-card">'+
  '<div class="logo-mark" style="width:64px;height:64px;border-radius:19px;font-size:36px">S</div>'+
