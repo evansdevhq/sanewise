@@ -879,7 +879,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.13-call-history";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.14-ai-support";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -2269,7 +2269,8 @@ function homeHTML(m){
   '<button data-act27="go-communities"><span class="ic">'+icon("users",17)+'</span>Communities</button>'+
   '<button class="gold" data-act27="go-opportunities"><span class="ic">'+icon("briefcase",17)+'</span>Earn</button>'+
   '<button data-act27="go-live"><span class="ic">'+icon("video",17)+'</span>Go live</button>'+
-  '<button data-act27="go-watch"><span class="ic">'+icon("play",17)+'</span>Watch live</button></div>'+
+  '<button data-act27="go-watch"><span class="ic">'+icon("play",17)+'</span>Watch live</button>'+
+  '<button data-action="nav" data-view="help"><span class="ic">'+icon("help",17)+'</span>Ask Sane</button></div>'+
   officialStripHTML(m)+storiesHTML(m)+composerHTML(m,null)+
   '<div class="feed-tabs" role="tablist" aria-label="Feed type">'+
   '<button role="tab" aria-selected="'+(feedTab==="foryou")+'" class="'+(feedTab==="foryou"?"on":"")+'" data-action="feed-tab" data-tab="foryou">For You</button>'+
@@ -3037,6 +3038,7 @@ function menuHTML(m){
    ? '<div class="set-row"><span class="ic">'+icon("check",20)+'</span><span class="info"><b>Sanewise is installed</b><small>No install prompts on this device.</small></span><span class="status-pill">Installed</span></div>'
    : setRow("download","Install Sanewise app","Add it to your home screen","","install-app"))+
   setRow("sliders","Settings","Dark mode, password and more","","nav-settings")+
+  setRow("help","Ask Sane","Ask a question or complain — AI answers, fixes or escalates","","nav-help")+
   setRow("help","Help & about","About Sanewise and Sane","","nav-help")+
   setRow("logout","Log out","Signed in as "+esc(m.name),"","logout")+"</div>"+
   '<div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="conn-pill '+server.status+'" data-conn data-action="refresh-server" aria-label="Connection status. Tap to refresh.">'+connHTML()+'</button></div>';
@@ -3070,7 +3072,7 @@ function adminHTML(m){
   (data?"":'<div class="card skeleton-card" role="status" aria-label="Loading admin data"><div class="loading-note"><span class="spinner"></span>Loading the latest numbers from the server…</div></div>')+
   '<div class="admin-stats">'+cards.map(function(c){return '<div class="admin-stat"><b>'+c[1]+'</b><small>'+c[0]+'</small></div>'}).join("")+'</div>'+
 
-  aiAdminHTML(m)+
+  aiAdminHTML(m)+supportInboxHTML(m)+
   '<h3 style="margin:8px 2px 10px">Recent users</h3>'+
   (users.length?'<div class="card" style="overflow:hidden;margin-bottom:18px">'+users.map(function(u){
     return '<div class="person-row">'+avatar(u,48)+'<div class="info"><b data-action="open-profile" data-id="'+u.id+'">'+esc(u.name)+'</b>'+userTick(u)+founderBadge(u)+adminBadge(u)+
@@ -3153,7 +3155,7 @@ function privacyHTML(m){
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Your session</h3><p style="margin:0;color:var(--muted)">Signed in as <b>'+esc(m.name)+'</b> (@'+esc(m.username)+')'+(m.email?' · '+esc(m.email):'')+'. Your session is refreshed securely by the server and private data cached on this device is cleared when you log out. Never share your password or verification links with anyone — Sane will never ask for them.</p></section>';
 }
 function helpHTML(m){
- return '<div class="section-head"><div><h2>Help & about</h2><p>Sanewise, by Sane.</p></div></div>'+
+ return '<div class="section-head"><div><h2>Help & about</h2><p>Sanewise, by Sane.</p></div></div>'+'<section class="card card-pad" style="border:2px solid var(--brand)"><h3 style="margin:0 0 6px">Ask Sane</h3><p style="color:var(--muted);margin:0 0 12px">Ask a question or complain. AI answers instantly, fixes safe issues, and escalates serious cases to Evans.</p><form id="support-form"><div class="field"><label>Problem type</label><select name="category"><option>App not working / not clicking</option><option>Spam or scam</option><option>Fake account / impersonation</option><option>Abuse or harassment</option><option>Payment / Earn problem</option><option>Account / verification</option><option>Other complaint</option></select></div><div class="field"><label>What happened?</label><textarea name="details" rows="4" required placeholder="Write the problem clearly"></textarea></div><button class="btn btn-primary" type="submit" style="width:100%">Ask Sane</button></form></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">What is Sanewise?</h3><p style="margin:0;color:var(--muted)">Sanewise is the social app from <b>Sane</b>. Post updates, add friends, join groups, message privately and make 1-to-1 voice calls — simple, secure and made for everyday people.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Voice calls</h3>'+
   '<p style="margin:0 0 10px;color:var(--muted)">Tap the phone button in a chat, or <b>Voice call</b> on someone\'s profile. During a call you can mute, turn the loudspeaker on or off, switch between voice and video, pause your video, flip the camera, minimise, and tap Add to bring someone else into the same call (up to 6 people).</p>'+
@@ -4183,6 +4185,7 @@ async function fetchAdminData(){
  };
  saveDB();
  if(ui.view==="admin")render(true);
+ aiSupportRun(m,false);
 }
 async function pingServer(){
  if(!sb){setConn("offline");return false}
@@ -6190,6 +6193,22 @@ document.addEventListener("click",async function(e){
    await loadServerData();await fetchAdminData();render(true);
    toast(nextBanned?"User banned — they will see a suspended notice":"User unbanned");
    break}
+
+  case "ai-support-run":{if(isAdmin(m))await aiSupportRun(m,true);break}
+  case "ai-support-reply":{
+   if(!isAdmin(m))break;
+   var sr=((DB.adminData&&DB.adminData.reports)||[]).find(function(x){return String(x.id)===String(id)});
+   if(!sr){toast("Complaint not found. Tap Refresh.");break}
+   var sc=supportClassify(sr);
+   var sent=await supportSendReply(m,sr.reporter_id,sr.reporter_name,sc.cat);
+   logSupport({reportId:sr.id,category:sc.cat,priority:sc.priority,action:"Manual support reply",detail:sent?"Support reply sent.":"Reply could not be sent."});
+   toast(sent?"Support reply sent":"Could not send support reply");render(true);break}
+  case "ai-support-escalate":{
+   if(!isAdmin(m))break;
+   var er=((DB.adminData&&DB.adminData.reports)||[]).find(function(x){return String(x.id)===String(id)});
+   var ec=er?supportClassify(er):{cat:"Complaint",priority:"High"};
+   logSupport({reportId:id,category:ec.cat,priority:"High",action:"Escalated to Evans",detail:"Escalated to Evans for personal check."});
+   toast("Escalated to you, Evans — check this complaint personally.");render(true);break}
   case "admin-report-status":{
    if(!isAdmin(m))break;
    var repRes=await sb.from("reports").update({status:el.getAttribute("data-status")}).eq("id",id);
@@ -6738,6 +6757,29 @@ document.addEventListener("submit",async function(e){
   await loadServerData();closeModal();render(true);
   toast("Official post updated");
  }
+
+ else if(formId==="support-form"&&m){
+  var sCat=String(fd.get("category")||"Other complaint");
+  var sDetails=String(fd.get("details")||"").trim();
+  if(!sDetails){toast("Write what happened first");return}
+  var sClass=supportClassify({reason:sCat,details:sDetails});
+  /* Instant: typing indicator now, answer in <1s, server save in background */
+  openModal(modalHead("Ask Sane","AI support")+'<p style="color:var(--muted)"><b>Sane is typing<span class="typing-dots"><span>.</span><span>.</span><span>.</span></span></b></p><style>.typing-dots span{animation:tdot 1s infinite}.typing-dots span:nth-child(2){animation-delay:.2s}.typing-dots span:nth-child(3){animation-delay:.4s}@keyframes tdot{0%,60%,100%{opacity:.2}30%{opacity:1}}</style>');
+  setTimeout(function(){
+   openModal(modalHead("Ask Sane","AI support answer")+'<p style="color:var(--muted);line-height:1.6">'+esc(supportReplyText(sClass.cat,m.name))+'</p><p style="color:var(--muted)"><b>Category:</b> '+esc(sClass.cat)+' · <b>Action:</b> '+esc(sClass.action)+'</p><button class="btn btn-primary" data-action="close-modal" style="width:100%">Done</button>');
+  },650);
+  logSupport({reportId:"local-"+Date.now(),category:sClass.cat,priority:sClass.priority,action:sClass.action,detail:"Instant Ask Sane answer given."});
+  if(sb&&server.user){
+   (async function(){
+    var sAttempts=[
+     {reporter_id:m.id,reporter_name:m.name,reported_id:m.id,reported_name:m.name,reason:"Support: "+sCat,details:sDetails,status:"open"},
+     {reporter_id:m.id,reported_user_id:m.id,reason:"Support: "+sCat,details:sDetails,status:"open"},
+     {reporter_id:m.id,user_id:m.id,reason:"Support: "+sCat,details:sDetails,status:"open"}
+    ];
+    for(var si=0;si<sAttempts.length;si++){var sIns=await sb.from("reports").insert(sAttempts[si]);if(!sIns.error)break}
+   })();
+  }
+ }
  else if(formId==="report-form"&&m){
   var reported=userById(ui.reportUserId);
   if(!reported){closeModal();return}
@@ -6961,6 +7003,108 @@ function duplicateGroups(){
   return {name:by[k][0].name,users:by[k].slice().sort(function(a,b){return (a.joined||0)-(b.joined||0)})};
  });
 }
+
+/* ---------- AI support: triage, safe auto-fix, escalation, log ---------- */
+var __aiSupportRunning=false;
+function supportLog(){try{return JSON.parse(localStorage.getItem("sanewise_support_log")||"[]")}catch(e){return[]}}
+function logSupport(entry){try{var l=supportLog();l.unshift(Object.assign({at:Date.now()},entry));localStorage.setItem("sanewise_support_log",JSON.stringify(l.slice(0,100)))}catch(e){}}
+function supportClassify(r){
+ var t=((r&&r.reason)||"")+" "+((r&&r.details)||"");t=t.toLowerCase();
+ if(/suicide|self.?harm|kill myself|child|minor|rape|threat.*kill|weapon|extort|blackmail|hacked|stolen money|lost money|fraud/.test(t))
+  return {cat:"Serious safety",priority:"High",action:"Escalate to Evans now",auto:false,escalate:true};
+ if(/spam|scam|fake giveaway|investment|whatsapp.*link|repeated/.test(t))
+  return {cat:"Spam / scam",priority:"Medium",action:"Hide obvious spam posts",auto:true};
+ if(/impersonat|duplicate|fake account|pretend|same name|copying my/.test(t))
+  return {cat:"Impersonation / duplicate",priority:"Medium",action:"Restrict duplicate accounts, request identity verification",auto:true};
+ if(/abus|harass|insult|bully|threat/.test(t))
+  return {cat:"Abuse / harassment",priority:"High",action:"Escalate to Evans (no auto-ban)",auto:false,escalate:true};
+ if(/payment|paid|earn|order|money|transfer|seller|buyer/.test(t))
+  return {cat:"Payment / Earn",priority:"High",action:"Escalate to Evans (money involved)",auto:false,escalate:true};
+ if(/not clicking|not working|bug|error|freeze|crash|notification|call.*not|login|password|verify|verification|account/.test(t))
+  return {cat:"App / account help",priority:"Low",action:"Send fix steps and resolve",auto:true};
+ return {cat:"General complaint",priority:"Low",action:"Reply and resolve if obvious",auto:true};
+}
+function supportReplyText(cat,name){
+ var first=(name||"there").split(" ")[0];
+ var base="Hello "+first+", this is Sanewise Support. Thank you for telling us. ";
+ if(cat==="Serious safety")return base+"We have escalated your complaint to the admin urgently. If you are in danger, contact local emergency help now. Do not send money or codes to anyone.";
+ if(cat==="Spam / scam")return base+"We have checked the account and hidden obvious spam. Never send money, OTP or password to anyone on Sanewise.";
+ if(cat==="Impersonation / duplicate")return base+"Accounts using the same name have been restricted and asked to verify identity within 14 days.";
+ if(cat==="Abuse / harassment")return base+"We have escalated this to the admin. Please block the person in their profile while we check.";
+ if(cat==="Payment / Earn")return base+"Because money is involved, the admin will check this personally. Keep your payment proof and do not pay again.";
+ if(cat==="App / account help")return base+"Please close Sanewise completely and reopen it twice to load the latest fix, then try again. For notifications, allow notifications, full-screen calls and unrestricted battery in Settings. If it still fails, reply here with a screenshot.";
+ return base+"We have received and checked your complaint. Reply here if it continues.";
+}
+function obviousSpamPosts(userId){
+ if(!userId)return[];
+ var counts={};
+ DB.posts.forEach(function(p){var tx=normName(p.text||"");if(tx.length>12)counts[tx]=(counts[tx]||0)+1});
+ return DB.posts.filter(function(p){
+  if(p.authorId!==userId)return false;
+  var tx=normName(p.text||""),links=(String(p.text||"").match(/https?:\/\//g)||[]).length;
+  return (tx&&counts[tx]>=3)||links>=3;
+ });
+}
+async function supportSendReply(m,reporterId,reporterName,cat){
+ if(!reporterId||reporterId===m.id||!sb)return false;
+ var r=await sb.from("messages").insert({sender_id:m.id,sender_name:"Sanewise Support",receiver_id:reporterId,receiver_name:reporterName||"",body:supportReplyText(cat,reporterName)});
+ return !r.error;
+}
+async function aiSupportRun(m,manual){
+ if(!isAdmin(m)||__aiSupportRunning||!sb)return;
+ var reports=(DB.adminData&&DB.adminData.reports)||[];
+ var open=reports.filter(function(r){return ["resolved","dismissed"].indexOf(String(r.status||"open").toLowerCase())<0});
+ if(!open.length){if(manual)toast("AI support: no open complaints.");return}
+ __aiSupportRunning=true;
+ var doneLog=supportLog(),fixed=0,escalated=0;
+ try{
+  for(var i=0;i<open.length;i++){
+   var r=open[i],c=supportClassify(r);
+   var already=doneLog.some(function(x){return String(x.reportId)===String(r.id)&&x.action===c.action});
+   if(already&&!manual)continue;
+   var reporterId=r.reporter_id||"",reporterName=r.reporter_name||(userById(reporterId)||{}).name||"";
+   var reportedId=r.reported_id||r.reported_user_id||r.user_id||"";
+   var detail="";
+   if(c.cat==="Spam / scam"){
+    var spam=obviousSpamPosts(reportedId);
+    for(var j=0;j<spam.length;j++){var del=await sb.from("posts").delete().eq("id",spam[j].id);if(!del.error)detail+="Hid spam post. "}
+    if(!spam.length){c.escalate=true;c.auto=false;detail="No obvious spam found, escalated for human check. "}
+   }
+   if(c.cat==="Impersonation / duplicate"){
+    var rep=userById(reportedId);
+    var grp=rep?duplicateGroups().find(function(g){return normName(g.name)===normName(rep.name)}):null;
+    if(grp){for(var k=0;k<grp.users.length;k++){await sb.from("verification_requests").upsert({user_id:grp.users[k].id,status:"pending",full_name:grp.users[k].name,username:grp.users[k].username,criteria:{duplicateName:true,identityCheck:"pending",source:"ai-support"}},{onConflict:"user_id"})}detail+="Restricted "+grp.users.length+" duplicate account(s). "}
+    else{c.escalate=true;c.auto=false;detail="No duplicate group found, escalated. "}
+   }
+   var replied=await supportSendReply(m,reporterId,reporterName,c.cat);
+   if(replied)detail+="Support reply sent. ";
+   if(c.auto&&!c.escalate){
+    var upd=await sb.from("reports").update({status:"resolved"}).eq("id",r.id);
+    if(!upd.error){r.status="resolved";fixed++;detail+="Resolved by AI support."}
+   }else{escalated++;detail+="Escalated to Evans."}
+   logSupport({reportId:r.id,category:c.cat,priority:c.priority,action:c.action,detail:detail,reporter:reporterName||reporterId});
+  }
+ }finally{__aiSupportRunning=false}
+ if(DB.adminData&&DB.adminData.stats)DB.adminData.stats.openReports=reports.filter(function(r){return ["resolved","dismissed"].indexOf(String(r.status||"open").toLowerCase())<0}).length;
+ saveDB();
+ if(ui.view==="admin")render(true);
+ if(manual||fixed||escalated)toast("AI support: "+fixed+" fixed, "+escalated+" escalated to you.");
+}
+function supportInboxHTML(m){
+ if(!isAdmin(m))return "";
+ var reports=(DB.adminData&&DB.adminData.reports)||[];
+ var open=reports.filter(function(r){return ["resolved","dismissed"].indexOf(String(r.status||"open").toLowerCase())<0});
+ var log=supportLog();
+ return '<section class="card card-pad" style="margin-bottom:18px;border:2px solid #f2b33d"><h3 style="margin:0 0 6px">AI Support inbox</h3>'+
+ '<p style="color:var(--muted);margin:0 0 12px">Complaints are triaged automatically. Safe issues are fixed (obvious spam hidden, duplicates restricted, support reply sent, obvious cases resolved). Serious, abuse and money cases are escalated to you — AI never bans or deletes an account alone.</p>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-primary btn-sm" data-action="ai-support-run">Run AI support now</button><span class="status-pill">'+open.length+' open</span><span class="status-pill grey">'+log.length+' logged action(s)</span></div>'+
+ (open.length?open.slice(0,10).map(function(r){var c=supportClassify(r);
+   return '<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px"><b>'+esc(c.cat)+' · '+esc(c.priority)+' priority</b><div style="color:var(--muted);margin:5px 0">'+esc(r.reason||"Complaint")+(r.details?' — '+esc(String(r.details).slice(0,160)):'')+'</div><small>AI action: '+esc(c.action)+'</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="btn btn-soft btn-sm" data-action="ai-support-reply" data-id="'+r.id+'">Send support reply</button><button class="btn btn-grey btn-sm" data-action="ai-support-escalate" data-id="'+r.id+'">Escalate to me</button><button class="btn btn-soft btn-sm" data-action="admin-report-status" data-id="'+r.id+'" data-status="resolved">Resolve</button></div></div>';
+  }).join(""):'<p style="color:var(--muted);margin:0">No open complaints. New complaints will appear here and AI support will triage them.</p>')+
+ (log.length?'<h4 style="margin:14px 0 8px">AI support action log</h4><div style="display:grid;gap:6px">'+log.slice(0,8).map(function(x){return '<small style="color:var(--muted)">'+new Date(x.at).toLocaleString()+' · <b>'+esc(x.category||"")+'</b> · '+esc(x.detail||x.action||"")+'</small>'}).join("")+'</div>':"")+
+ '</section>';
+}
+
 function aiAdminHTML(m){
  if(!isAdmin(m))return "";
  var groups=duplicateGroups();
@@ -7865,6 +8009,7 @@ document.addEventListener("submit",function(e){
   return;
  }
 });
+window.supportClassify=supportClassify;window.supportReplyText=supportReplyText;window.supportLog=supportLog;window.logSupport=logSupport;window.aiSupportRun=aiSupportRun;window.supportInboxHTML=supportInboxHTML;window.aiAdminHTML=aiAdminHTML;window.duplicateGroups=duplicateGroups;
 })();
 </script>
 

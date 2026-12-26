@@ -1,7 +1,7 @@
 {
-  "webVersion": "2027.5.13-call-history",
+  "webVersion": "2027.5.14-ai-support",
   "androidVersion": "10.2.0",
   "androidVersionCode": 12,
   "apkUrl": "https://evansdevhq.github.io/sanewise/Sanewise.apk",
-  "notes": "Chat and missed-call alerts live in Chats only, missed calls show inside the private chat, new Call history screen (all/missed/incoming/outgoing). Chat composer clears immediately after sending (direct and group); failed messages return to the box. Stable inbox, fast buttons, in-app Update now, loudspeaker, voice/video switch, pause video, add participant, feed algorithm, share sheet for WhatsApp/Facebook/TikTok/YouTube/X/Telegram/Instagram/Email/SMS, Sanewise link previews, private admin status, duplicate-name identity verification with AI admin assistant. Polished heads-up notification popups with Reply, missed-call Call back, bigger Answer/Decline. Realtime typing and recording indicators with privacy toggle."
+  "notes": "AI Support inbox: complaints triaged automatically, obvious spam hidden, duplicate accounts restricted, support replies sent, obvious cases resolved, serious/abuse/money cases escalated to Evans, action log. Ask Sane in Home, Menu and Help with instant typing indicator and answer. Chat and missed-call alerts live in Chats only, missed calls show inside the private chat, new Call history screen (all/missed/incoming/outgoing). Chat composer clears immediately after sending (direct and group); failed messages return to the box. Stable inbox, fast buttons, in-app Update now, loudspeaker, voice/video switch, pause video, add participant, feed algorithm, share sheet for WhatsApp/Facebook/TikTok/YouTube/X/Telegram/Instagram/Email/SMS, Sanewise link previews, private admin status, duplicate-name identity verification with AI admin assistant. Polished heads-up notification popups with Reply, missed-call Call back, bigger Answer/Decline. Realtime typing and recording indicators with privacy toggle."
 }
