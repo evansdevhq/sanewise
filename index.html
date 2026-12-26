@@ -797,7 +797,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.2-video-posts";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.3-background-active";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -895,7 +895,9 @@ function notificationDiagnosticHTML(){
   row("Notification permission",d.notificationsEnabled?"Allowed":"Not allowed — tap App notifications above")+
   row("Full-screen call alerts",d.fullScreenAllowed?"Allowed":"Not allowed — tap Allow full-screen calls below")+
   row("Battery",d.batteryUnrestricted?"Unrestricted (best for ringing)":"Restricted — tap Allow unrestricted battery below")+
-  row("Fast alerts",d.fastAlerts?"On — calls check every few seconds":"Off — turn on for call ringing")+
+  row("Background active",d.backgroundActive?"Yes — Sanewise is active in the background":"Not yet — open the app, log in and allow notifications")+
+  row("Internet data",d.dataOnline?"On — checking for calls and messages":"Off — Sanewise will check as soon as data is on")+
+  row("Fast alerts",d.fastAlerts?"On by default — calls check every few seconds, messages every minute":"Off — turn on for call ringing")+
   row("Signed-in session saved",d.hasSession?"Yes":"No — log in once in the app")+
   row("Last message check",diagTime(d.lastPollAt)+" · "+(d.lastPollResult||""))+
   row("Last call check",diagTime(d.lastCallAt)+" · "+(d.lastCallResult||""))+
@@ -1926,7 +1928,7 @@ function apkDownloadHTML(){
  var ios='<button class="btn btn-soft" data-action="install-app">Add to Home Screen (iPhone)</button>';
  return '<section class="card card-pad" aria-label="Download Sanewise Android app">'+
   '<h3 style="margin:0 0 4px">Sanewise Android App</h3>'+
-  '<p style="color:var(--muted);margin:0 0 12px">Version 10.0.0 · about 82 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
+  '<p style="color:var(--muted);margin:0 0 12px">Version 10.1.0 · about 84 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
   '<div style="display:flex;gap:9px;flex-wrap:wrap">'+(iphone?ios+dl:dl+ios)+'</div>'+
   (iphone?'<p style="color:var(--muted);margin:10px 0 0;font-size:14px"><b>iPhone:</b> open Sanewise in Safari, tap Share, then Add to Home Screen. The APK link above is for sharing with Android users.</p>':steps)+
   '<p style="color:var(--muted);margin:10px 0 0;font-size:13px;word-break:break-all">'+APK_URL+'</p></section>';
@@ -2477,7 +2479,7 @@ function settingsHTML(m){
   setRow("lock","Privacy & security","Private account, blocked people and how your data is protected","","nav-privacy")+
   setRow("bell",inAndroidApp()?"App notifications":"Turn on notifications","Messages, calls, likes, comments and follows — "+pushStatusText(),"","enable-notifications")+
   (inAndroidApp()?setRow("bell","Test notification","Send a test alert to this phone now","","test-notification"):"")+
-  (androidBridge()?setRow("bell","Fast alerts (every minute)","Faster closed-app alerts. Uses a little more battery. Currently: "+(androidBridge().isFastAlerts&&androidBridge().isFastAlerts()?"on":"off"),"","toggle-fast-alerts"):"")+
+  (androidBridge()?setRow("bell","Background active (fast alerts)","Sanewise stays active in the background once your data is on, so calls ring and messages alert you. Uses a little more battery. Currently: "+(androidBridge().isFastAlerts&&androidBridge().isFastAlerts()?"on":"off"),"","toggle-fast-alerts"):"")+
   (androidBridge()?'<div class="set-row"><span class="ic">'+icon("check",20)+'</span><span class="info"><b>Sanewise app version '+(androidBridge().getAppVersion?androidBridge().getAppVersion():"")+'</b><small>You are using the installed Android app.</small></span></div>':"")+
   "</div>"+
   notificationDiagnosticHTML()+
