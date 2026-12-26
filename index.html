@@ -72,6 +72,19 @@ a{color:var(--brand);text-decoration:none;font-weight:600}
 ::selection{background:var(--brand-soft)}
 h1,h2,h3{letter-spacing:-.018em}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+button,a,[data-action]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active,[data-action]:active{transform:scale(.97)}
+button,.conv-row,.notif-row,.set-row{transition:transform .05s ease,background .12s ease,opacity .12s ease}
+button.busy,[data-action].busy{opacity:.6;pointer-events:none}
+.msg-wrap.pending{opacity:.65}
+#sanewise-update-banner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:560px;margin:0 auto;background:linear-gradient(120deg,#2a1a7a,#5b3df0 60%,#be185d 135%);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 38px rgba(20,10,60,.38);display:flex;gap:12px;align-items:center}
+#sanewise-update-banner b{display:block;font-size:15px}
+#sanewise-update-banner small{display:block;opacity:.92;margin-top:2px;line-height:1.35}
+#sanewise-update-banner .ub-acts{display:flex;gap:8px;flex:none}
+#sanewise-update-banner .ub-now{background:#f2b33d;color:#2a1a7a;font-weight:800;border-radius:10px;padding:10px 14px}
+#sanewise-update-banner .ub-later{background:rgba(255,255,255,.16);color:#fff;font-weight:700;border-radius:10px;padding:10px 12px}
+#sanewise-update-banner .ub-bar{height:6px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:8px;overflow:hidden;display:none}
+#sanewise-update-banner .ub-fill{height:100%;width:0;background:#f2b33d;border-radius:99px;transition:width .2s ease}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#c3cec6;border-radius:8px}
 [data-theme="dark"] ::-webkit-scrollbar-thumb{background:#33413a}
 
@@ -815,7 +828,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.4-pull-refresh";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.5-stable-inbox-update";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -867,7 +880,7 @@ async function syncNativeSession(){
 function clearNativeSession(){var b=androidBridge();if(b){try{b.clearSession()}catch(e){}}}
 async function enableAppNotifications(){
  var b=androidBridge();
- if(!b){toast("Downloading the Sanewise update. Open the file and tap Install/Update.");window.location.href="https://evansdevhq.github.io/sanewise/Sanewise.apk";return}
+ if(!b){toast("Checking for the Sanewise update inside the app…");checkForUpdates(true);return}
  await syncNativeSession();
  try{b.requestNotifications()}catch(e){}
  var tries=0;
@@ -953,6 +966,108 @@ function updateSeen(){
  try{return localStorage.getItem(VERSION_KEY)===APP_VERSION}catch(e){return true}
 }
 function markUpdateSeen(){try{localStorage.setItem(VERSION_KEY,APP_VERSION)}catch(e){}}
+/* ---------- In-app updates ----------
+   version.json on the Sanewise site is the single truth for the latest
+   web build and Android version. The banner offers "Update now" inside
+   the app: web/PWA clears its cache and reloads fresh in place; the
+   Android app downloads the new APK in the background with progress and
+   opens Android's installer (Android always asks the user to confirm
+   the install — no app can skip that). "Later" hides it for 24 hours. */
+var updateInfo=null,updateChecking=false;
+function cmpVersion(a,b){
+ var pa=String(a||"0").split("."),pb=String(b||"0").split(".");
+ for(var i=0;i<Math.max(pa.length,pb.length);i++){
+  var x=parseInt(pa[i],10)||0,y=parseInt(pb[i],10)||0;
+  if(x!==y)return x<y?-1:1;
+ }
+ return 0;
+}
+function updateDismissed(key){
+ try{
+  var d=JSON.parse(localStorage.getItem("sanewise_update_later")||"{}");
+  return d.key===key&&Date.now()-(d.at||0)<86400000;
+ }catch(e){return false}
+}
+function dismissUpdateLater(key){
+ try{localStorage.setItem("sanewise_update_later",JSON.stringify({key:key,at:Date.now()}))}catch(e){}
+ hideUpdateBanner();
+}
+function hideUpdateBanner(){var el=document.getElementById("sanewise-update-banner");if(el)el.remove()}
+function showUpdateBanner(title,body,key,onNow){
+ if(updateDismissed(key))return;
+ hideUpdateBanner();
+ var el=document.createElement("div");
+ el.id="sanewise-update-banner";el.setAttribute("role","status");
+ el.innerHTML='<span style="flex:1;min-width:0"><b>'+esc(title)+'</b><small>'+esc(body)+'</small>'+
+  '<span class="ub-bar"><span class="ub-fill"></span></span></span>'+
+  '<span class="ub-acts"><button class="ub-now" type="button">Update now</button>'+
+  '<button class="ub-later" type="button">Later</button></span>';
+ document.body.appendChild(el);
+ el.querySelector(".ub-now").addEventListener("click",function(){onNow(el)});
+ el.querySelector(".ub-later").addEventListener("click",function(){dismissUpdateLater(key);toast("Okay — Sanewise will remind you tomorrow.")});
+}
+window.addEventListener("sanewise-update-progress",function(e){
+ var d=(e&&e.detail)||{},el=document.getElementById("sanewise-update-banner");
+ if(!el)return;
+ var bar=el.querySelector(".ub-bar"),fill=el.querySelector(".ub-fill"),small=el.querySelector("small");
+ if(bar)bar.style.display="block";
+ if(fill&&typeof d.pct==="number")fill.style.width=Math.max(0,Math.min(100,d.pct))+"%";
+ if(small&&d.message)small.textContent=d.message;
+ if(d.done||d.error)setTimeout(hideUpdateBanner,d.error?6000:1500);
+});
+async function applyWebUpdate(){
+ toast("Updating Sanewise inside the app…");
+ try{
+  if("serviceWorker" in navigator){
+   var regs=await navigator.serviceWorker.getRegistrations();
+   await Promise.all(regs.map(function(r){return r.update().catch(function(){})}));
+  }
+  if(window.caches){
+   var keys=await caches.keys();
+   await Promise.all(keys.map(function(k){return caches.delete(k)}));
+  }
+ }catch(e){}
+ markUpdateSeen();
+ location.replace(location.pathname+"?fresh="+Date.now());
+}
+async function checkForUpdates(manual){
+ if(updateChecking)return;
+ updateChecking=true;
+ try{
+  var res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw new Error("version check failed");
+  updateInfo=await res.json();
+  var bridge=androidBridge();
+  var appVer=bridge&&bridge.getAppVersion?bridge.getAppVersion():"";
+  var androidNewer=!!(updateInfo.androidVersion&&appVer&&cmpVersion(appVer,updateInfo.androidVersion)<0);
+  var webNewer=!!(updateInfo.webVersion&&updateInfo.webVersion!==APP_VERSION);
+  if(androidNewer){
+   showUpdateBanner("Sanewise "+updateInfo.androidVersion+" is ready",
+    (updateInfo.notes||"A newer Sanewise app is ready.")+" Tap Update now — it downloads inside the app, then Android asks you to confirm Install.",
+    "android-"+updateInfo.androidVersion,function(el){
+     var b=androidBridge();
+     if(b&&b.startInAppUpdate){b.startInAppUpdate(updateInfo.apkUrl||"https://evansdevhq.github.io/sanewise/Sanewise.apk")}
+     else{
+      toast("This older app needs one last manual install. After that, updates happen inside the app.");
+      window.location.href=updateInfo.apkUrl||"https://evansdevhq.github.io/sanewise/Sanewise.apk";
+     }
+    });
+   return;
+  }
+  if(webNewer){
+   showUpdateBanner("Sanewise update ready",
+    (updateInfo.notes||"A newer Sanewise is ready.")+" Tap Update now — it updates here inside the app, no download needed.",
+    "web-"+updateInfo.webVersion,function(){applyWebUpdate()});
+   return;
+  }
+  if(manual)toast("You are on the latest Sanewise"+(appVer?" app "+appVer:"")+" ("+APP_VERSION+").");
+ }catch(e){
+  if(manual)toast("Could not check for updates. Check your connection, then tap again.");
+ }finally{updateChecking=false}
+}
+setTimeout(function(){checkForUpdates(false)},2500);
+setInterval(function(){if(document.visibilityState==="visible")checkForUpdates(false)},1800000);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")checkForUpdates(false)});
 /* One-time stale-shell clear: if a cached older build is running in the
    app WebView, drop its service worker + shell caches and reload once. */
 (function(){
@@ -1055,9 +1170,9 @@ function systemNotifs(m){
   title:"Verify your email address",
   body:"Confirm your email to secure your account and recover it if you forget your password.",
   action:"resend-verification-self",actionLabel:"Resend email"});
- if(m&&!updateSeen())out.push({id:"sys-update",type:"update",icon:"refresh",color:"#5b3df0",
-  title:"Sanewise has been updated",
-  body:"A more professional and secure Sanewise is ready, with email verification and the official Sanewise page.",
+ if(m&&updateInfo&&updateInfo.webVersion&&updateInfo.webVersion!==APP_VERSION)out.push({id:"sys-update",type:"update",icon:"refresh",color:"#5b3df0",
+  title:"Sanewise update ready",
+  body:"Tap Update now to update here inside the app. No download needed.",
   action:"apply-update",actionLabel:"Update now"});
  if(m&&shouldShowInstallPrompt())out.push({id:"sys-install",type:"install",icon:"download",color:"#be185d",
   title:"Install Sanewise on your home screen",
@@ -1079,7 +1194,7 @@ function smartBannersHTML(m){
     '<span class="sb-acts"><button class="btn btn-primary btn-sm" style="width:auto" data-action="resend-verification-self">Resend verification email</button></span></section>';
   }else if(n.type==="update"){
    html+='<section class="card smart-banner" role="status"><span class="sb-ic">'+icon("refresh",22)+'</span>'+
-    '<span class="info"><b>Sanewise has been updated</b><small>Stronger security, email verification, a smarter install prompt and the official Sanewise page with a pink verification tick.</small></span>'+
+    '<span class="info"><b>Sanewise update ready</b><small>Tap Update now to update here inside the app. No download needed.</small></span>'+
     '<span class="sb-acts"><button class="btn btn-primary btn-sm" style="width:auto" data-action="apply-update">Update now</button>'+
     '<button class="icon-btn plain" data-action="dismiss-update" aria-label="Dismiss update notice">'+icon("x",17)+'</button></span></section>';
   }
@@ -1469,7 +1584,7 @@ function pushBannerHTML(){
   var appStatus=appNotificationStatus();
   if(appStatus==="granted")return "";
   if(appStatus==="update-needed"){
-   return '<section class="card push-banner" aria-label="Update Sanewise app"><div class="push-top"><span class="push-ic">'+icon("bell",28)+'</span><span><h3>Update Sanewise for notifications</h3><p>Tap Update app, install the new version over this one, then allow notifications.</p></span></div><a class="btn push-btn" data-action="update-app" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">'+icon("download",20)+' Update app</a></section>';
+   return '<section class="card push-banner" aria-label="Update Sanewise app"><div class="push-top"><span class="push-ic">'+icon("bell",28)+'</span><span><h3>Update Sanewise for notifications</h3><p>Tap Update now. Newer apps update inside Sanewise; this older app may need one last install, then allow notifications.</p></span></div><button class="btn push-btn" data-action="update-app">'+icon("download",20)+' Update now</button></section>';
   }
   return '<section class="card push-banner" aria-label="Enable app notifications"><div class="push-top"><span class="push-ic">'+icon("bell",28)+'</span><span><h3>Enable app notifications</h3><p>Get alerted for new messages, calls, likes, comments, follows and group activity, even when Sanewise is closed.</p></span></div><button class="btn push-btn" data-action="enable-notifications">'+icon("bell",20)+' Enable app notifications</button></section>';
  }
@@ -1564,7 +1679,32 @@ function preserveAuthInputs(){
   ui.regPass=String(fd.get("pass")||"");
  }
 }
-function render(keepScroll){activityCache=null;preserveAuthInputs();var y=window.scrollY;applyTheme();var m=me();document.getElementById("app").innerHTML=m?(m.isBanned&&!isAdmin(m)?suspendedHTML(m):appHTML(m)):(server.checkingSession?bootLoadingHTML():authHTML());if(keepScroll)window.scrollTo(0,y);var th=document.getElementById("thread-scroll");if(th)th.scrollTop=th.scrollHeight}
+var __lastRenderHTML="",__lastThreadKey="";
+function render(keepScroll){
+ activityCache=null;preserveAuthInputs();preserveChatDraftOnly();
+ var y=window.scrollY;applyTheme();var m=me();
+ var html=m?(m.isBanned&&!isAdmin(m)?suspendedHTML(m):appHTML(m)):(server.checkingSession?bootLoadingHTML():authHTML());
+ var app=document.getElementById("app");
+ if(html===__lastRenderHTML&&app.innerHTML)return; /* no flicker when nothing changed */
+ var oldThread=document.getElementById("thread-scroll");
+ var threadKey=(ui.chatWith||"")+"|"+(ui.chatGroupId||"");
+ var nearBottom=oldThread?(oldThread.scrollHeight-oldThread.scrollTop-oldThread.clientHeight<140):true;
+ var oldThreadTop=oldThread?oldThread.scrollTop:0,oldThreadH=oldThread?oldThread.scrollHeight:0;
+ var oldConv=document.querySelector(".conv-scroll");
+ var oldConvTop=oldConv?oldConv.scrollTop:0;
+ __lastRenderHTML=html;app.innerHTML=html;
+ if(keepScroll)window.scrollTo(0,y);
+ var conv=document.querySelector(".conv-scroll");if(conv&&oldConvTop)conv.scrollTop=oldConvTop;
+ var th=document.getElementById("thread-scroll");
+ if(th){
+  if(threadKey!==__lastThreadKey||nearBottom||ui.scrollThreadBottom)th.scrollTop=th.scrollHeight;
+  else th.scrollTop=Math.max(0,oldThreadTop+(th.scrollHeight-oldThreadH));
+ }
+ __lastThreadKey=threadKey;ui.scrollThreadBottom=false;
+ restoreChatDraftOnly();
+}
+function preserveChatDraftOnly(){var t=document.getElementById("chat-text");if(t)ui.chatDraft=t.value}
+function restoreChatDraftOnly(){var t=document.getElementById("chat-text");if(t&&ui.chatDraft&&t.value!==ui.chatDraft){t.value=ui.chatDraft;autoGrow(t)}}
 
 /* ---------- Auth ---------- */
 function verifyEmailHTML(){
@@ -2140,6 +2280,7 @@ function conversations(m){
  return list.sort(function(a,b){return b.lastTs-a.lastTs});
 }
 function ticksHTML(msg){
+ if(msg.pending)return '<span class="ticks" title="Sending">Sending…</span>';
  if(msg.readAt)return '<span class="ticks read" title="Read">'+icon("check",13)+icon("check",13)+'</span>';
  if(msg.deliveredAt)return '<span class="ticks" title="Delivered">'+icon("check",13)+icon("check",13)+'</span>';
  return '<span class="ticks" title="Sent">'+icon("check",13)+'</span>';
@@ -2173,7 +2314,7 @@ function chatInputHTML(placeholder,withPhoto){
   (withPhoto?'<button class="icon-btn plain" data-action="chat-photo" aria-label="Send photo">'+icon("image",22)+"</button>":"")+
   '<button class="icon-btn plain" data-action="voice-start" aria-label="Record voice note">'+icon("mic",22)+"</button>"+
   '<button class="icon-btn plain" data-action="toggle-emoji" aria-label="Emoji">'+icon("smile",22)+"</button>"+
-  '<textarea id="chat-text" rows="1" placeholder="'+esc(placeholder)+'" aria-label="Message"></textarea>'+
+  '<textarea id="chat-text" rows="1" placeholder="'+esc(placeholder)+'" aria-label="Message">'+esc(ui.chatDraft||"")+'</textarea>'+
   '<button class="send-btn" id="chat-send" data-action="send-msg" aria-label="Send message">'+icon("send",19)+"</button></div>";
 }
 function groupThreadHTML(m,g){
@@ -2189,7 +2330,10 @@ function groupThreadHTML(m,g){
   " · "+(g.privacy==="private"?"Private group":"Public group")+
   (memberNames?" · "+memberNames:"");
  var lastDay="";
- var body=msgs.map(function(msg){
+  var gThreadLimit=ui.threadLimit||80;
+  var gShown=msgs.slice(-gThreadLimit);
+  var gEarlier=msgs.length>gShown.length?'<button class="btn btn-grey btn-sm" style="margin:4px auto" data-action="show-earlier-msgs">Show earlier messages ('+(msgs.length-gShown.length)+' more)</button>':"";
+  var body=gEarlier+gShown.map(function(msg){
   var day=dayLabel(msg.ts);
   var head=day!==lastDay?'<div class="msg-time">'+day+" · "+clock(msg.ts)+"</div>":"";
   lastDay=day;
@@ -2207,7 +2351,7 @@ function groupThreadHTML(m,g){
    bubble='<div class="msg-bubble">'+nameLine+quote+plainText(msg.text)+'</div>';
   }
   bubble=msgBubbleHTML(m,msg,"group",bubble);
-  return head+'<div class="msg-wrap'+(mine?' me':'')+'"><div class="msg-row '+(mine?'me':'')+'">'+
+  return head+'<div class="msg-wrap'+(mine?' me':'')+(msg.pending?' pending':'')+'"><div class="msg-row '+(mine?'me':'')+'">'+
    (mine?'':avatar(sender,30))+bubble+
    '<button class="msg-react-btn" data-action="msg-menu" data-scope="group" data-id="'+msg.id+'" aria-label="Message actions" title="Message actions">'+icon("dots",17)+'</button></div>'+
    msgActionsHTML(m,msg,"group",moderate)+
@@ -2247,7 +2391,10 @@ function chatHTML(m){
   var lastDay="";
   var lastReadMine=null;
   msgs.forEach(function(msg){if(msg.from===m.id&&msg.readAt)lastReadMine=msg});
-  var body=msgs.map(function(msg){
+  var threadLimit=ui.threadLimit||80;
+  var shownMsgs=msgs.slice(-threadLimit);
+  var earlierBtn=msgs.length>shownMsgs.length?'<button class="btn btn-grey btn-sm" style="margin:4px auto" data-action="show-earlier-msgs">Show earlier messages ('+(msgs.length-shownMsgs.length)+' more)</button>':"";
+  var body=earlierBtn+shownMsgs.map(function(msg){
    var day=dayLabel(msg.ts);
    var head=day!==lastDay?'<div class="msg-time">'+day+" · "+clock(msg.ts)+"</div>":"";
    lastDay=day;
@@ -2271,7 +2418,7 @@ function chatHTML(m){
    var picker=msgActionsHTML(m,msg,"dm",false);
    var seen=(mine&&lastReadMine&&msg.id===lastReadMine.id)
     ? '<div class="msg-meta" style="align-self:flex-end">Seen '+clock(msg.readAt)+'</div>' : '';
-   return head+'<div class="msg-wrap'+(mine?' me':'')+'"><div class="msg-row '+(mine?'me':'')+'">'+
+   return head+'<div class="msg-wrap'+(mine?' me':'')+(msg.pending?' pending':'')+'"><div class="msg-row '+(mine?'me':'')+'">'+
     (mine?'':avatar(other,30))+bubble+
     '<button class="msg-react-btn" data-action="msg-menu" data-scope="dm" data-id="'+msg.id+'" aria-label="Message actions" title="Message actions">'+icon("dots",17)+'</button></div>'+
     badges+picker+
@@ -2298,7 +2445,7 @@ function chatHTML(m){
  }
  return '<div class="chat-shell '+((other||chatGroup)?"thread-open":"")+'"><section class="conv-list"><div class="cl-head"><h2>Chats</h2>'+
   '<input class="conv-search" id="conv-search" placeholder="Search conversations and groups" value="'+esc(ui.chatSearch||"")+'" aria-label="Search conversations and groups"></div>'+
-  '<div class="conv-scroll">'+(convs.length?convs.map(function(c){
+  '<div class="conv-scroll">'+(convs.length?convs.slice(0,60).map(function(c){
    if(c.kind==="group"){
     var g=c.group;
     var gPrev;
@@ -2507,7 +2654,7 @@ function settingsHTML(m){
   (installed
    ? '<div class="set-row"><span class="ic">'+icon("check",20)+'</span><span class="info"><b>Sanewise is installed</b><small>Installed on this device. You will not see install prompts again.</small></span><span class="status-pill">Installed</span></div>'
    : setRow("download","Install Sanewise","Add Sanewise to your home screen for one-tap access","","install-app"))+
-  setRow("refresh","Check for updates","Sanewise version "+APP_VERSION+" · refresh to the latest version","","apply-update")+
+  setRow("refresh","Check for updates","Sanewise "+APP_VERSION+(androidBridge()&&androidBridge().getAppVersion?" · app "+androidBridge().getAppVersion():"")+" · updates happen inside the app","","apply-update")+
   setRow("help","Help & about","Voice calls, your account and the Sane family","","nav-help")+
   "</div>"+
   '<div class="settings-group-title">Legal</div>'+
@@ -2669,7 +2816,7 @@ function helpHTML(m){
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Everything here is real</h3><p style="margin:0;color:var(--muted)">There are no sample posts, sample people or demo accounts on Sanewise. Posts, likes, comments, stories (visible for 24 hours), groups, friends, messages, voice notes and voice calls are all live. If a page looks empty, it is truly empty — be the first to post, create the first group, or invite your people. Only small device preferences (dark mode, saved posts, hidden posts and your blocked list) stay on this phone.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Privacy & security</h3><p style="margin:0 0 13px;color:var(--muted)">Private messages can only be read by you and the person you are chatting with. Other people never see your email address, and private accounts and private groups hide content from people who are not approved.</p><button class="btn btn-soft" data-action="nav" data-view="privacy">Privacy & security</button></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The official Sanewise page</h3><p style="margin:0 0 13px;color:var(--muted)">The official page is named <b>Sanewise</b> (@sanewise) and carries a <b>pink verification tick</b>. It is managed by Solomon Azubuike, visible to signed-in members, and contains guides on how to use Sanewise and how to invite your people.</p><button class="btn btn-soft" data-action="nav" data-view="page">Open the official page</button></section>'+
-  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 10.1.0, about 84 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
+  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 10.2.0, about 84 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Private calls and public Live</h3><p style="margin:0;color:var(--muted)"><b>Private video calls</b> live inside your chats and groups only — they are not public and do not appear in Watch. <b>Go Live</b> is the public feature: anyone with your live link can watch, comment and react.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Email verification and installing</h3><p style="margin:0;color:var(--muted)">New accounts verify their email before logging in. If the email does not arrive, check Spam or Promotions, then use <b>Resend verification email</b>. Phone verification is coming soon and needs an SMS provider. To install Sanewise, use the install prompt or Settings — once installed on a device, the prompt will not appear there again.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The Sane family</h3><p style="margin:0 0 13px;color:var(--muted)">Sanewise and GbeseBook are live today under Sane. More apps are coming — we\'re not competing with anybody, we\'re just starting.</p><button class="btn btn-soft" data-action="nav" data-view="apps">See Sane apps</button></section>'+
@@ -4664,10 +4811,20 @@ function reopenGroupInfo(gid){
 }
 
 /* ---------- Actions ---------- */
+var __lastTap={};
+document.addEventListener("pointerdown",function(e){
+ var el=e.target.closest&&e.target.closest("[data-action],button");
+ if(el){el.classList.add("busy");setTimeout(function(){el.classList.remove("busy")},180)}
+},{passive:true});
 document.addEventListener("click",async function(e){
  var el=e.target.closest("[data-action]");
  if(!el){if(ui.postMenu){ui.postMenu=null;render(true)}return}
  var a=el.getAttribute("data-action"),id=el.getAttribute("data-id"),m=me();
+ var tapKey=a+"|"+(id||"")+"|"+(el.getAttribute("data-view")||"");
+ var nowTap=Date.now();
+ if(__lastTap[tapKey]&&nowTap-__lastTap[tapKey]<450&&["nav","open-chat","open-group-chat","send-msg","like-post","create-post","voice-send","apply-update","update-app"].indexOf(a)>-1)return;
+ __lastTap[tapKey]=nowTap;
+ el.classList.add("busy");setTimeout(function(){el.classList.remove("busy")},600);
  if(a==="close-overlay"){if(e.target===el)closeModal();return}
  if(a==="auth-tab"){ui.authTab=el.getAttribute("data-tab");ui.authErr="";ui.regErr={};ui.verifyEmail="";ui.verifyReason="";render();return}
  if(a==="resend-verification"){resendVerification(ui.verifyEmail,el);return}
@@ -4844,13 +5001,14 @@ document.addEventListener("click",async function(e){
    if(delP.error){toast("Delete failed: "+delP.error.message);closeModal();break}
    await loadServerData();
    closeModal();render(true);toast("Post deleted from the server");break}
-  case "open-chat":{
+  case "show-earlier-msgs":{ui.threadLimit=(ui.threadLimit||80)+80;render(true);break}
+  case "open-chat":{ui.threadLimit=80;
    ui.chatWith=id;ui.chatGroupId=null;ui.view="chat";ui.emojiOpen=false;ui.replyTo=null;ui.msgMenu=null;
    markThreadRead(id);
    var key2=convKey(m.id,id);(DB.messages[key2]||[]).forEach(function(x){if(x.from!==m.id&&DB.readMsgIds.indexOf(x.id)<0)DB.readMsgIds.push(x.id)});
    (DB.notifications[m.id]||[]).forEach(function(n){if(n.type==="message"&&n.fromId===id){n.read=true;(DB.notifRead[m.id]||(DB.notifRead[m.id]={}))[n.id]=true}});
    saveDB();render();var ct=document.getElementById("chat-text");if(ct&&window.innerWidth>820)ct.focus();break}
-  case "open-group-chat":{
+  case "open-group-chat":{ui.threadLimit=80;
    var og=groupById(id);
    if(!og){toast("That group is no longer available.");break}
    if(!isGroupMember(og,m.id)&&!isAdmin(m)){toast("Only members can open this group chat.");go("group",id);break}
@@ -5221,11 +5379,7 @@ document.addEventListener("click",async function(e){
    saveInstallState({dismissedAt:Date.now()});
    ui.canInstall=false;render(true);break;
   case "dismiss-update":markUpdateSeen();render(true);break;
-  case "apply-update":{
-   markUpdateSeen();
-   toast("Updating Sanewise to the latest version…");
-   setTimeout(function(){window.location.reload()},450);
-   break}
+  case "apply-update":{checkForUpdates(true);break}
   case "resend-verification-self":{
    var myEmail=(server.user&&server.user.email)||m.email||"";
    resendVerification(myEmail,el);
@@ -5266,7 +5420,7 @@ document.addEventListener("click",async function(e){
    ui.pendingDeletePagePost="";
    await loadServerData();closeModal();render(true);toast("Official post deleted");
    break}
-  case "update-app":{toast("Downloading the Sanewise update. Open the file and tap Install/Update.");break}
+  case "update-app":{checkForUpdates(true);break}
   case "enable-notifications":{await enablePushNotifications();break}
   case "test-notification":{testAppNotification();break}
   case "test-ring":{var rb=androidBridge();if(rb&&rb.testRing){if(appNotificationStatus()!=="granted"){enableAppNotifications();break}rb.testRing();toast("Test ring started — tap Decline on the call screen to stop it.")}break}
@@ -5476,33 +5630,43 @@ function restoreChat(){var t=document.getElementById("chat-text");if(t){t.value=
 function autoGrow(t){t.style.height="auto";t.style.height=Math.min(t.scrollHeight,160)+"px"}
 async function sendMessage(m){
  var t=document.getElementById("chat-text");if(!t||(!ui.chatWith&&!ui.chatGroupId))return;
- var text=t.value.trim();if(!text)return;
+ var text=t.value.trim();if(!text||ui.sendingMsg)return;
+ if(!requireServer())return;
+ var reply=ui.replyTo;
+ var bodyText=reply?"[reply] "+reply.name+": "+reply.snippet.replace(/\n/g," ")+"\n"+text:text;
+ /* Optimistic: show the message instantly, clear the box, scroll down.
+    If the server refuses, remove it and restore the draft. */
+ ui.sendingMsg=true;ui.emojiOpen=false;ui.chatDraft="";ui.replyTo=null;ui.msgMenu=null;ui.scrollThreadBottom=true;
+ var tempId=uid("tmp");
  if(ui.chatGroupId){
   var g=groupById(ui.chatGroupId);
-  if(!g||!isGroupMember(g,m.id)){toast("Only members can send messages in this group.");return}
-  if(!requireServer())return;
-  if(ui.sendingMsg)return;ui.sendingMsg=true;
-  var gbtn=document.getElementById("chat-send");if(gbtn)gbtn.disabled=true;
-  var gBody=ui.replyTo?"[reply] "+ui.replyTo.name+": "+ui.replyTo.snippet.replace(/\n/g," ")+"\n"+text:text;
-  var gIns=await sb.from("group_messages").insert({group_id:g.id,sender_id:m.id,sender_name:m.name,body:gBody}).select("*").maybeSingle();
+  if(!g||!isGroupMember(g,m.id)){ui.sendingMsg=false;ui.chatDraft=text;toast("Only members can send messages in this group.");return}
+  if(!DB.groupMessages[g.id])DB.groupMessages[g.id]=[];
+  DB.groupMessages[g.id].push({id:tempId,groupId:g.id,from:m.id,fromName:m.name,text:text,reply:reply,pending:true,ts:Date.now()});
+  render(true);
+  var gIns=await sb.from("group_messages").insert({group_id:g.id,sender_id:m.id,sender_name:m.name,body:bodyText}).select("*").maybeSingle();
   ui.sendingMsg=false;
-  if(gIns.error){toast("Message not sent: "+gIns.error.message);if(gbtn)gbtn.disabled=false;return}
-  ui.emojiOpen=false;ui.chatDraft="";ui.replyTo=null;ui.msgMenu=null;
-  await loadServerData();render(true);
+  if(gIns.error){
+   DB.groupMessages[g.id]=DB.groupMessages[g.id].filter(function(x){return x.id!==tempId});
+   ui.chatDraft=text;render(true);toast("Message not sent: "+gIns.error.message);return;
+  }
+  await loadServerData();preserveAndRender();
   var gct2=document.getElementById("chat-text");if(gct2&&window.innerWidth>820)gct2.focus();
   return;
  }
  var other=userById(ui.chatWith);
- if(!other){toast("That person is no longer on Sanewise.");return}
- if(!requireServer())return;
- if(ui.sendingMsg)return;ui.sendingMsg=true;
- var btn=document.getElementById("chat-send");if(btn)btn.disabled=true;
- var bodyText=ui.replyTo?"[reply] "+ui.replyTo.name+": "+ui.replyTo.snippet.replace(/\n/g," ")+"\n"+text:text;
+ if(!other){ui.sendingMsg=false;ui.chatDraft=text;toast("That person is no longer on Sanewise.");return}
+ var key=convKey(m.id,other.id);
+ if(!DB.messages[key])DB.messages[key]=[];
+ DB.messages[key].push({id:tempId,from:m.id,to:other.id,text:text,reply:reply,pending:true,ts:Date.now()});
+ render(true);
  var ins=await sb.from("messages").insert({sender_id:m.id,sender_name:m.name,receiver_id:other.id,receiver_name:other.name,body:bodyText}).select("*").maybeSingle();
  ui.sendingMsg=false;
- if(ins.error){toast("Message not sent: "+ins.error.message);if(btn)btn.disabled=false;return}
- ui.emojiOpen=false;ui.chatDraft="";ui.replyTo=null;ui.msgMenu=null;
- await loadServerData();render(true);
+ if(ins.error){
+  DB.messages[key]=DB.messages[key].filter(function(x){return x.id!==tempId});
+  ui.chatDraft=text;render(true);toast("Message not sent: "+ins.error.message);return;
+ }
+ await loadServerData();preserveAndRender();
  var ct=document.getElementById("chat-text");if(ct&&window.innerWidth>820)ct.focus();
 }
 document.addEventListener("input",function(e){
@@ -5519,10 +5683,13 @@ document.addEventListener("input",function(e){
   checkUsernameLive(e.target.value,mm?mm.id:null,document.getElementById("edit-username-hint"),server.user?server.user.email:"");
  }
  if(e.target.id==="composer-text"){autoGrow(e.target);syncPostBtn()}
- if(e.target.id==="chat-text")autoGrow(e.target);
+ if(e.target.id==="chat-text"){ui.chatDraft=e.target.value;autoGrow(e.target)}
  if(e.target.id==="global-search"){
-  ui.searchQ=e.target.value;var pos=e.target.selectionStart;render(true);
-  var inp=document.getElementById("global-search");if(inp){inp.focus();inp.setSelectionRange(pos,pos)}
+  ui.searchQ=e.target.value;var pos=e.target.selectionStart;
+  clearTimeout(ui.__searchTimer);ui.__searchTimer=setTimeout(function(){
+   render(true);var inp=document.getElementById("global-search");
+   if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(err){}}
+  },140);
  }
  if(e.target.id==="group-add-search"){
   ui.groupAddQ=e.target.value;var gp=e.target.selectionStart;
@@ -5531,8 +5698,11 @@ document.addEventListener("input",function(e){
   if(ginp){ginp.focus();try{ginp.setSelectionRange(gp,gp)}catch(err){}}
  }
  if(e.target.id==="conv-search"){
-  ui.chatSearch=e.target.value;var p2=e.target.selectionStart;render(true);
-  var inp2=document.getElementById("conv-search");if(inp2){inp2.focus();inp2.setSelectionRange(p2,p2)}
+  ui.chatSearch=e.target.value;var p2=e.target.selectionStart;
+  clearTimeout(ui.__convTimer);ui.__convTimer=setTimeout(function(){
+   render(true);var inp2=document.getElementById("conv-search");
+   if(inp2){inp2.focus();try{inp2.setSelectionRange(p2,p2)}catch(err){}}
+  },140);
  }
 });
 document.addEventListener("focusin",function(e){
