@@ -1,7 +1,7 @@
 {
-  "webVersion": "2027.5.5-stable-inbox-update",
+  "webVersion": "2027.5.7-feed-algorithm",
   "androidVersion": "10.2.0",
   "androidVersionCode": 12,
   "apkUrl": "https://evansdevhq.github.io/sanewise/Sanewise.apk",
-  "notes": "Stable inbox, faster buttons, and updates inside the app."
+  "notes": "Stable inbox, faster buttons, in-app updates, loudspeaker, voice/video switching, pause video, add people to calls, and a For You feed algorithm."
 }

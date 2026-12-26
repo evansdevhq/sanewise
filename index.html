@@ -549,9 +549,19 @@ img{max-width:100%}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .call-status{font-size:17px;font-weight:700;margin-top:18px;color:#f1edff;min-height:26px;font-variant-numeric:tabular-nums}
 .call-note{color:#b9aede;font-size:13.5px;line-height:1.5;max-width:36ch;margin:10px auto 0}
-.call-controls{display:flex;justify-content:center;align-items:flex-start;gap:clamp(18px,7vw,34px);width:100%;max-width:440px}
-.call-control{display:flex;flex-direction:column;align-items:center;gap:8px;color:#e6e0ff;font-size:13px;font-weight:700;min-width:72px}
-.call-round{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);transition:transform .1s,background .15s}
+.call-controls{display:flex;justify-content:center;align-items:flex-start;gap:14px 18px;width:100%;max-width:520px;flex-wrap:wrap;position:relative;z-index:4}
+.call-participants{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto 14px;position:relative;z-index:4}
+.call-chip{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:99px;padding:5px 6px 5px 12px;font-size:13px;font-weight:700}
+.call-chip small{opacity:.85;font-weight:600}
+.call-chip button{width:24px;height:24px;border-radius:50%;background:rgba(217,45,32,.9);color:#fff;display:grid;place-items:center}
+.call-grid{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:560px;position:relative;z-index:3;margin-bottom:12px}
+.call-tile{width:132px;height:176px;border-radius:16px;overflow:hidden;position:relative;background:#241d52;border:2px solid rgba(255,255,255,.35)}
+.call-tile video{width:100%;height:100%;object-fit:cover}
+.call-tile span{position:absolute;left:8px;bottom:8px;background:rgba(13,11,30,.72);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px}
+.call-paused{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));right:16px;width:104px;height:148px;border-radius:16px;background:#241d52;border:2px solid rgba(255,255,255,.65);z-index:4;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;text-align:center;padding:10px}
+.call-overlay.minimised .call-participants,.call-overlay.minimised .call-grid,.call-overlay.minimised .call-paused{display:none}
+.call-control{display:flex;flex-direction:column;align-items:center;gap:7px;color:#e6e0ff;font-size:12.5px;font-weight:700;min-width:64px}
+.call-round{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);transition:transform .1s,background .15s}
 .call-round:active{transform:scale(.95)}
 .call-round.accept{background:#6d4dff;box-shadow:0 12px 30px rgba(109,77,255,.42)}
 .call-round.end{background:#d92d20;box-shadow:0 12px 30px rgba(217,45,32,.38)}
@@ -743,6 +753,8 @@ var ICONS={
  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
  flag:'<path d="M4 21V4s1-1 4-1 5 2 8 2 4-1 4-1v11s-1 1-4 1-5-2-8-2-4 1-4 1"/><path d="M4 22v-7"/>',
  refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+ speaker:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+ pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>'
 };
 function icon(n,s){return '<svg width="'+(s||20)+'" height="'+(s||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+"</svg>"}
@@ -782,7 +794,7 @@ function saveDB(d){try{var src=d||DB;var slim=JSON.parse(JSON.stringify(src));
  slim.pagePosts=(slim.pagePosts||[]).map(function(pp){if(pp.photo&&pp.photo.length>4000)pp.photo="";return pp});
  localStorage.setItem(LS_KEY,JSON.stringify(slim))}catch(e){}}
 var DB=loadDB();
-var ui={view:"home",param:null,authTab:"login",friendTab:"requests",chatWith:null,chatGroupId:null,groupInfoId:null,groupAddQ:"",commentsOpen:{},composerPhoto:"",storyPhoto:"",storyDraft:"",emojiOpen:false,searchQ:"",searchFocus:false,postMenu:null,authErr:"",regErr:{},replyTo:null,msgMenu:null,msgMenuScope:null,editMsgId:null,editMsgScope:null,editMsgDraft:"",highlightPostId:null,editAvatar:null,editCover:null,editName:"",editBio:"",sharePostId:null,editPostId:null,editDraft:"",editPostPhoto:"",voiceState:"idle",voiceUrl:"",voiceDur:0,voiceMime:"",canInstall:false,verifyEmail:"",verifyReason:"",pagePostPhoto:"",pagePostDraft:"",editPagePostId:"",editPagePostDraft:"",editPagePostPhoto:""};
+var ui={view:"home",param:null,authTab:"login",friendTab:"requests",chatWith:null,chatGroupId:null,groupInfoId:null,groupAddQ:"",commentsOpen:{},composerPhoto:"",storyPhoto:"",storyDraft:"",emojiOpen:false,searchQ:"",searchFocus:false,postMenu:null,authErr:"",regErr:{},replyTo:null,msgMenu:null,msgMenuScope:null,editMsgId:null,editMsgScope:null,editMsgDraft:"",highlightPostId:null,editAvatar:null,editCover:null,editName:"",editBio:"",sharePostId:null,editPostId:null,editDraft:"",editPostPhoto:"",voiceState:"idle",voiceUrl:"",voiceDur:0,voiceMime:"",canInstall:false,verifyEmail:"",verifyReason:"",pagePostPhoto:"",pagePostDraft:"",editPagePostId:"",editPagePostDraft:"",editPagePostPhoto:"",feedTab:(function(){try{return localStorage.getItem("sanewise_feed_tab")==="following"?"following":"foryou"}catch(e){return "foryou"}})()};
 var SB_URL="https://ghgcrsjwpsywqwxfbhvx.supabase.co";
 var SB_KEY="sb_publishable_wmYuAVl6Eq8c0E2JdQ9UlA_oXYvO4In";
 var sb=null, friendRows={}, server={status:"connecting",user:null,postsLoaded:false,pagesLoaded:false,pagesError:false,enteredFor:null,pollTimer:null,channel:null,refreshing:false,checkingSession:true};
@@ -828,7 +840,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.5-stable-inbox-update";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.7-feed-algorithm";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1958,7 +1970,7 @@ function composerHTML(m,groupId){
   (!groupId&&composerVideo?'<div class="composer-preview"><video controls muted playsinline preload="metadata" src="'+esc(composerVideo.url)+'"'+(composerVideo.poster?' poster="'+esc(composerVideo.poster)+'"':"")+'></video><span class="photo-meta">Video ready · '+fmtDur(composerVideo.duration)+' · '+composerVideo.mb+' MB</span><button data-action="remove-composer-video" aria-label="Remove video">'+icon("x",17)+"</button></div>":"")+
   '<div class="composer-tools">'+
   (groupId?"":'<button class="tool-btn" data-action="composer-photo"><span class="c-brand">'+icon("image",20)+"</span>"+(ui.composerPhoto?"Change photo":"Photo")+"</button>"+
-  '<button class="tool-btn" data-action="composer-video"><span class="c-pink">'+icon("video",20)+"</span>"+(composerVideo?"Change video":"Video")+"</button>")+
+  '<button class="tool-btn" data-action="composer-video" aria-label="Add a video to your post" title="Add a video" style="background:#fdf2f8;color:#be185d;font-weight:800;border:1.5px solid #f9a8d4;border-radius:99px;padding:9px 15px"><span class="c-pink">'+icon("video",21)+"</span>"+(composerVideo?"Change video":"Add video")+"</button>")+
   '<button class="btn btn-primary btn-sm" id="post-btn" style="width:auto;margin-left:auto" data-action="create-post" data-group="'+(groupId||"")+'" disabled>Post</button></div></section>';
 }
 function postHTML(m,p){
@@ -2000,6 +2012,7 @@ function postHTML(m,p){
     '<button data-action="save-post" data-id="'+p.id+'">'+icon("bookmark",18)+(saved?"Remove from saved":"Save post")+"</button>"+
     '<button data-action="share-post" data-id="'+p.id+'">'+icon("share",18)+"Share to your timeline</button>"+
     '<button data-action="copy-post" data-id="'+p.id+'">'+icon("share",18)+"Copy text</button>"+
+    '<button data-action="why-post" data-id="'+p.id+'">'+icon("help",18)+"Why am I seeing this?</button>"+
     (p.authorId===m.id?'<button class="danger" data-action="delete-post" data-id="'+p.id+'">'+icon("trash",18)+"Delete post</button>":
      '<button data-action="hide-post" data-id="'+p.id+'">'+icon("eye",18)+"Hide post</button>"+
      '<button data-action="report-user" data-id="'+p.authorId+'">'+icon("shield",18)+"Report</button>"+
@@ -2023,10 +2036,126 @@ function postHTML(m,p){
     '<form class="comment-form" data-post="'+p.id+'">'+(actingAsPage(m)?pageMarkHTML(34):avatar(m,34,false))+'<input name="text" placeholder="'+(actingAsPage(m)?"Comment as Sanewise Page…":"Write a comment…")+'" autocomplete="off" aria-label="Write a comment"><button class="send-btn" style="width:40px;height:40px" aria-label="Send comment">'+icon("send",17)+"</button></form></div>":"")+
   "</article>";
 }
+/* ---------- Sanewise feed algorithm ----------
+   Honest ranking from real signals only: recency, friends, followed
+   Pages, shared communities, real likes/comments/shares, verified
+   identity, photo/video, the viewer's own past interactions (author
+   affinity + topic words from posts they liked, commented on, saved
+   or shared), a small new-member boost, and demotion for people the
+   viewer reported. Diversity re-ranking stops one author filling the
+   feed. No fake engagement is ever invented. */
+var feedReasons={};
+function feedKeywords(text){
+ var stop={the:1,and:1,for:1,you:1,your:1,this:1,that:1,with:1,from:1,have:1,will:1,are:1,our:1,all:1,can:1,not:1,now:1,one:1,day:1,how:1,what:1,when:1,who:1,why:1,was:1,were:1,been:1,has:1,had:1,but:1,its:1,it:1,is:1,in:1,on:1,to:1,of:1,a:1,an:1,my:1,me:1,we:1,us:1,be:1,do:1,so:1,if:1,at:1,by:1,or:1,as:1};
+ var out={};
+ String(text||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).forEach(function(w){
+  if(w.length>3&&!stop[w])out[w]=1;
+ });
+ return out;
+}
+function feedContext(m){
+ var ctx={friends:{},followedPages:{},sharedGroupAuthors:{},authorAffinity:{},topics:{},reported:{}};
+ friendsOf(m.id).forEach(function(id){ctx.friends[id]=1});
+ (DB.pageFollows||[]).forEach(function(r){if(r.user_id===m.id)ctx.followedPages[r.page_id]=1});
+ var myGroups={};
+ (DB.groups||[]).forEach(function(g){
+  if((g.members||[]).indexOf(m.id)>-1||g.createdBy===m.id){
+   myGroups[g.id]=1;
+   (g.members||[]).forEach(function(id){if(id!==m.id)ctx.sharedGroupAuthors[id]=1});
+  }
+ });
+ var saved=DB.savedPosts[m.id]||[];
+ DB.posts.forEach(function(p){
+  var weight=0;
+  if((p.likes||[]).indexOf(m.id)>-1)weight+=2;
+  if((p.comments||[]).some(function(c){return c.authorId===m.id}))weight+=3;
+  if(saved.indexOf(p.id)>-1)weight+=3;
+  if(p.sharedFromId&&p.authorId===m.id)weight+=2;
+  if(weight&&p.authorId!==m.id){
+   ctx.authorAffinity[p.authorId]=(ctx.authorAffinity[p.authorId]||0)+weight;
+   var words=feedKeywords((p.text||"")+" "+(p.sharedText||""));
+   Object.keys(words).forEach(function(w){ctx.topics[w]=(ctx.topics[w]||0)+weight});
+  }
+ });
+ try{
+  var reps=DB.reports||{};
+  Object.keys(reps).forEach(function(k){
+   var r=reps[k];
+   if(r&&r.by===m.id&&r.targetId)ctx.reported[r.targetId]=1;
+   if(r&&r.reporterId===m.id&&r.reportedId)ctx.reported[r.reportedId]=1;
+  });
+ }catch(e){}
+ return ctx;
+}
+function scorePost(m,p,ctx){
+ var reasons=[],score=0,now=Date.now();
+ var ageH=Math.max(0,(now-p.ts)/3600000);
+ var recency=42*Math.exp(-ageH/36);
+ score+=recency;
+ if(ageH<6)reasons.push("Posted recently");
+ var author=userById(p.authorId);
+ if(p.authorId===m.id){score+=4}
+ else if(ctx.friends[p.authorId]){score+=26;reasons.push("From your friend "+(author?author.name.split(" ")[0]:""))}
+ if(p.pageId&&ctx.followedPages[p.pageId]){score+=26;reasons.push("From a Page you follow")}
+ else if(isPagePost(p)){score+=12;reasons.push("Official Sanewise Page")}
+ if(ctx.sharedGroupAuthors[p.authorId]&&p.authorId!==m.id){score+=10;reasons.push("You share a community")}
+ if(author&&author.isVerified){score+=8;reasons.push("Verified identity")}
+ if(isFounder(author)){score+=5;reasons.push("Founder of Sane")}
+ var likes=(p.likes||[]).length,comments=(p.comments||[]).length,shares=shareCount(p.sharedFromId||p.id);
+ var engagement=Math.min(30,Math.log(1+likes)*5+Math.log(1+comments)*7+Math.log(1+shares)*8);
+ score+=engagement;
+ if(likes+comments+shares>=3)reasons.push("People are engaging with it ("+likes+" likes, "+comments+" comments, "+shares+" shares)");
+ if(safeVideoUrl(p.video)){score+=6;reasons.push("Video post")}
+ else if(safeImgUrl(p.photo)){score+=4;reasons.push("Photo post")}
+ var affinity=Math.min(18,(ctx.authorAffinity[p.authorId]||0)*2);
+ if(affinity>0){score+=affinity;reasons.push("You often interact with "+(author?author.name.split(" ")[0]:"this person"))}
+ var words=feedKeywords((p.text||"")+" "+(p.sharedText||"")),topicScore=0,matched=[];
+ Object.keys(words).forEach(function(w){
+  if(ctx.topics[w]){topicScore+=Math.min(4,ctx.topics[w]);if(matched.length<3)matched.push(w)}
+ });
+ topicScore=Math.min(16,topicScore);
+ if(topicScore>0){score+=topicScore;reasons.push("Matches topics you engage with"+(matched.length?": "+matched.join(", "):""))}
+ if(author&&author.joined&&now-author.joined<7*86400000&&p.authorId!==m.id){
+  score+=8;reasons.push("New member — giving them a fair chance to be seen");
+ }
+ if(ctx.reported[p.authorId]){score-=45;reasons.push("Shown lower because you reported this person")}
+ if(isBlocked(m,p.authorId))score-=1000;
+ return {post:p,score:score,reasons:reasons};
+}
+function rankFeed(m,posts,tab){
+ var ctx=feedContext(m);
+ var pool=posts;
+ if(tab==="following"){
+  pool=posts.filter(function(p){
+   return p.authorId===m.id||ctx.friends[p.authorId]||(p.pageId&&ctx.followedPages[p.pageId]);
+  });
+ }
+ var scored=pool.map(function(p){return scorePost(m,p,ctx)});
+ feedReasons={};
+ scored.forEach(function(x){feedReasons[x.post.id]=x.reasons});
+ if(tab==="following"){
+  return scored.sort(function(a,b){return b.post.ts-a.post.ts||b.score-a.score}).map(function(x){return x.post});
+ }
+ /* Diversity re-rank: greedily pick the best remaining post, penalising
+    authors already picked so nobody fills the whole feed. */
+ var picked=[],authorCount={};
+ while(scored.length){
+  var bestI=0,bestVal=-Infinity;
+  for(var i=0;i<scored.length;i++){
+   var val=scored[i].score-(authorCount[scored[i].post.authorId]||0)*14;
+   if(val>bestVal){bestVal=val;bestI=i}
+  }
+  var chosen=scored.splice(bestI,1)[0];
+  authorCount[chosen.post.authorId]=(authorCount[chosen.post.authorId]||0)+1;
+  picked.push(chosen.post);
+ }
+ return picked;
+}
 function homeHTML(m){
  var hidden=DB.hiddenPosts[m.id]||[];
- var feed=DB.posts.filter(function(p){return !p.groupId&&hidden.indexOf(p.id)<0&&visiblePost(m,p)});
- feed=feed.sort(function(a,b){return b.ts-a.ts});
+ var allFeed=DB.posts.filter(function(p){return !p.groupId&&hidden.indexOf(p.id)<0&&visiblePost(m,p)});
+ var feedTab=ui.feedTab||"foryou";
+ var feed=rankFeed(m,allFeed,feedTab);
  var empty;
  if(!server.postsLoaded&&server.status==="offline"){
   empty='<div class="card empty"><div class="big-ic">'+icon("globe",30)+"</div><h3>You are offline</h3><p>Sanewise could not reach the server. Check your connection, then try again — your account, posts and messages are safe.</p><button class=\"btn btn-primary\" style=\"width:auto\" data-action=\"refresh-server\">Try again</button></div>";
@@ -2059,7 +2188,15 @@ function homeHTML(m){
   '<button data-act27="go-live"><span class="ic">'+icon("video",17)+'</span>Go live</button>'+
   '<button data-act27="go-watch"><span class="ic">'+icon("play",17)+'</span>Watch live</button></div>'+
   officialStripHTML(m)+storiesHTML(m)+composerHTML(m,null)+
-  (feed.length?feedHTML:empty);
+  '<div class="feed-tabs" role="tablist" aria-label="Feed type">'+
+  '<button role="tab" aria-selected="'+(feedTab==="foryou")+'" class="'+(feedTab==="foryou"?"on":"")+'" data-action="feed-tab" data-tab="foryou">For You</button>'+
+  '<button role="tab" aria-selected="'+(feedTab==="following")+'" class="'+(feedTab==="following"?"on":"")+'" data-action="feed-tab" data-tab="following">Following</button></div>'+
+  '<p class="feed-why">'+(feedTab==="foryou"
+   ?"Ranked for you: recent posts, friends, Pages and communities you follow, real engagement and topics you interact with. Tap ⋯ on any post, then Why am I seeing this?"
+   :"Only you, your friends and Pages you follow, newest first.")+'</p>'+
+  (feed.length?feedHTML:(feedTab==="following"&&allFeed.length
+   ?'<div class="card empty"><div class="big-ic">'+icon("users",30)+'</div><h3>Nothing from your people yet</h3><p>Follow the Sanewise Page or add friends, and their posts will appear here newest first.</p><button class="btn btn-primary" style="width:auto" data-action="feed-tab" data-tab="foryou">See For You</button></div>'
+   :empty));
 }
 function officialStripHTML(m){
  var pg=officialPage();
@@ -2086,7 +2223,7 @@ function apkDownloadHTML(){
  var ios='<button class="btn btn-soft" data-action="install-app">Add to Home Screen (iPhone)</button>';
  return '<section class="card card-pad" aria-label="Download Sanewise Android app">'+
   '<h3 style="margin:0 0 4px">Sanewise Android App</h3>'+
-  '<p style="color:var(--muted);margin:0 0 12px">Version 10.1.0 · about 84 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
+  '<p style="color:var(--muted);margin:0 0 12px">Version 10.2.0 · about 84 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
   '<div style="display:flex;gap:9px;flex-wrap:wrap">'+(iphone?ios+dl:dl+ios)+'</div>'+
   (iphone?'<p style="color:var(--muted);margin:10px 0 0;font-size:14px"><b>iPhone:</b> open Sanewise in Safari, tap Share, then Add to Home Screen. The APK link above is for sharing with Android users.</p>':steps)+
   '<p style="color:var(--muted);margin:10px 0 0;font-size:13px;word-break:break-all">'+APK_URL+'</p></section>';
@@ -2806,7 +2943,7 @@ function helpHTML(m){
  return '<div class="section-head"><div><h2>Help & about</h2><p>Sanewise, by Sane.</p></div></div>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">What is Sanewise?</h3><p style="margin:0;color:var(--muted)">Sanewise is the social app from <b>Sane</b>. Post updates, add friends, join groups, message privately and make 1-to-1 voice calls — simple, secure and made for everyday people.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Voice calls</h3>'+
-  '<p style="margin:0 0 10px;color:var(--muted)">Tap the phone button in a chat, or <b>Voice call</b> on someone\'s profile. You can mute yourself during a call, and use your phone\'s own speaker or earpiece controls.</p>'+
+  '<p style="margin:0 0 10px;color:var(--muted)">Tap the phone button in a chat, or <b>Voice call</b> on someone\'s profile. During a call you can mute, turn the loudspeaker on or off, switch between voice and video, pause your video, flip the camera, minimise, and tap Add to bring someone else into the same call (up to 6 people).</p>'+
   '<ul style="margin:0;padding-left:19px;color:var(--muted);display:grid;gap:7px">'+
   '<li><b>Both people need Sanewise open</b> for a call to ring and connect. If your friend\'s app is closed, the call will show as no answer — send them a message and ask them to open Sanewise.</li>'+
   '<li>Allow <b>microphone access</b> when your browser asks. If you blocked it earlier, allow it in your browser site settings, then try again.</li>'+
@@ -4193,7 +4330,7 @@ var voiceCall={phase:"idle",id:null,role:null,peerId:null,peerName:"",peerUserna
  pc:null,localStream:null,muted:false,startedAt:0,token:0,ending:false,
  handledAnswer:false,remoteDescSet:false,pendingIce:[],seenIce:{},localIce:[],
  statusOverride:"",offer:null,pollInt:null,timerInt:null,timeoutInt:null,
- ringInt:null,audioCtx:null,iceTimer:null,connected:false,ringingAck:false,ackTimeoutInt:null,video:false,camOff:false,facing:"user",remoteStream:null,minimised:false};
+ ringInt:null,audioCtx:null,iceTimer:null,connected:false,ringingAck:false,ackTimeoutInt:null,video:false,camOff:false,facing:"user",remoteStream:null,minimised:false,speaker:false,roomId:null,participants:[],extraPeers:{},offerSeq:0,seenOfferSeq:0,handledAnswerSeq:0,groupMeta:null,switching:false};
 var callWatcherInt=null,callWatcherBusy=false,callWatcherWarned=false;
 
 function callPeerUser(){
@@ -4227,7 +4364,8 @@ function renderCallOverlay(){
   ? "Sanewise voice call. Answer to talk — your microphone will be used for this call."
   : voiceCall.phase==="outgoing"
    ? (voiceCall.ringingAck?first+"\u2019s phone is ringing.":"Checking if "+first+" is available\u2026")
-   : "Use your phone's speaker or earpiece controls during the call.";
+   : voiceCall.video?(voiceCall.camOff?"Your video is paused. Tap Resume video to show yourself again.":"Private video call. Tap Pause video to hide your camera, or Add to bring someone in.")
+   : "Private voice call. Tap Video to switch to video, Speaker for loudspeaker, or Add to bring someone in.";
  var controls="";
  if(voiceCall.phase==="incoming"){
   controls='<div class="call-control"><button type="button" class="call-round end" data-action="call-decline" aria-label="Decline call">'+icon("phone",27)+'</button><span>Decline</span></div>'+
@@ -4235,29 +4373,57 @@ function renderCallOverlay(){
  }else if(voiceCall.phase==="outgoing"){
   controls='<div class="call-control"><button type="button" class="call-round end" data-action="call-end" aria-label="Cancel call">'+icon("phone",27)+'</button><span>Cancel</span></div>';
  }else{
-  controls='<div class="call-control"><button type="button" class="call-round'+(voiceCall.muted?" on":"")+'" data-action="call-mute" aria-label="'+(voiceCall.muted?"Unmute microphone":"Mute microphone")+'" aria-pressed="'+voiceCall.muted+'">'+icon("mic",25)+'</button><span>'+(voiceCall.muted?"Unmute":"Mute")+'</span></div>'+
-   (voiceCall.video?'<div class="call-control"><button type="button" class="call-round'+(voiceCall.camOff?" on":"")+'" data-action="call-cam" aria-label="Camera on or off">'+icon("camera",25)+'</button><span>'+(voiceCall.camOff?"Camera on":"Camera off")+'</span></div>'+
-   '<div class="call-control"><button type="button" class="call-round" data-action="call-flip" aria-label="Flip camera">'+icon("refresh",25)+'</button><span>Flip</span></div>':"")+
-   '<div class="call-control"><button type="button" class="call-round end" data-action="call-end" aria-label="End call">'+icon("phone",27)+'</button><span>End call</span></div>'+
-   '<div class="call-control"><button type="button" class="call-round" data-action="call-speaker" aria-label="Speaker help">'+icon("bell",24)+'</button><span>Speaker</span></div>'+
-   '<div class="call-control"><button type="button" class="call-round" data-action="call-minimise" aria-label="Minimise call">'+icon("grid",24)+'</button><span>'+(voiceCall.minimised?"Expand":"Minimise")+'</span></div>';
+  controls='<div class="call-control"><button type="button" class="call-round'+(voiceCall.muted?" on":"")+'" data-action="call-mute" aria-label="'+(voiceCall.muted?"Unmute microphone":"Mute microphone")+'" aria-pressed="'+voiceCall.muted+'">'+icon("mic",24)+'</button><span>'+(voiceCall.muted?"Unmute":"Mute")+'</span></div>'+
+   '<div class="call-control"><button type="button" class="call-round'+(voiceCall.speaker?" on":"")+'" data-action="call-speaker" aria-label="Loudspeaker on or off" aria-pressed="'+voiceCall.speaker+'">'+icon("speaker",24)+'</button><span>'+(voiceCall.speaker?"Speaker on":"Speaker")+'</span></div>'+
+   '<div class="call-control"><button type="button" class="call-round'+(voiceCall.video?" on":"")+'" data-action="call-switch-video" aria-label="'+(voiceCall.video?"Switch to voice call":"Switch to video call")+'">'+icon("video",24)+'</button><span>'+(voiceCall.video?"Voice only":"Video")+'</span></div>'+
+   (voiceCall.video?'<div class="call-control"><button type="button" class="call-round'+(voiceCall.camOff?" on":"")+'" data-action="call-cam" aria-label="'+(voiceCall.camOff?"Resume video":"Pause video")+'">'+icon(voiceCall.camOff?"play":"pause",24)+'</button><span>'+(voiceCall.camOff?"Resume video":"Pause video")+'</span></div>'+
+   '<div class="call-control"><button type="button" class="call-round" data-action="call-flip" aria-label="Flip camera">'+icon("refresh",24)+'</button><span>Flip</span></div>':"")+
+   '<div class="call-control"><button type="button" class="call-round" data-action="call-add" aria-label="Add someone to this call">'+icon("userplus",24)+'</button><span>Add</span></div>'+
+   '<div class="call-control"><button type="button" class="call-round" data-action="call-minimise" aria-label="Minimise call">'+icon("grid",24)+'</button><span>'+(voiceCall.minimised?"Expand":"Minimise")+'</span></div>'+
+   '<div class="call-control"><button type="button" class="call-round end" data-action="call-end" aria-label="End call">'+icon("phone",26)+'</button><span>End call</span></div>';
  }
+ var partChips=callParticipantsHTML();
+ var extraTiles=callExtraTilesHTML();
  root.innerHTML='<div class="call-overlay'+(voiceCall.video?" video":"")+(voiceCall.minimised?" minimised":"")+'" role="dialog" aria-label="'+(voiceCall.video?"Video":"Voice")+' call with '+esc(peer.name)+'">'+
-  (voiceCall.video?'<video class="call-remote-video" id="call-remote-video" autoplay playsinline></video><video class="call-self-video" id="call-self-video" autoplay playsinline muted></video>':"")+
+  (voiceCall.video?'<video class="call-remote-video" id="call-remote-video" autoplay playsinline></video>'+(voiceCall.camOff?'<div class="call-paused">Video paused</div>':'<video class="call-self-video" id="call-self-video" autoplay playsinline muted></video>'):"")+
   '<div class="call-brand"><span class="logo-mark">S</span><span>Sanewise '+(voiceCall.video?"video":"voice")+' call</span></div>'+
   '<div class="call-main"><div class="call-avatar">'+avatar(peer,132,false)+'</div>'+
   '<h2 class="call-name">'+esc(peer.name)+'</h2>'+
   (peer.username&&peer.username!=="member"?'<div class="call-sub">@'+esc(peer.username)+'</div>':'<div class="call-sub">Sanewise member</div>')+
   '<div class="call-status" id="call-status">'+esc(callStatusText())+'</div>'+
-  '<p class="call-note">'+esc(note)+'</p></div>'+
+  '<p class="call-note">'+esc(note)+'</p></div>'+partChips+extraTiles+
   '<div class="call-controls">'+controls+'</div></div>';
  attachCallVideos();
+}
+function callParticipantsHTML(){
+ var list=voiceCall.participants||[];
+ if(voiceCall.phase==="incoming"||voiceCall.phase==="outgoing"||list.length<2)return "";
+ return '<div class="call-participants" aria-label="People in this call">'+list.map(function(pt){
+  return '<span class="call-chip">'+esc(pt.name)+' <small>'+esc(pt.state||"joined")+'</small>'+
+   (pt.extra?'<button type="button" data-action="call-remove" data-id="'+pt.id+'" aria-label="Remove '+esc(pt.name)+' from call">'+icon("x",13)+'</button>':"")+'</span>';
+ }).join("")+'</div>';
+}
+function callExtraTilesHTML(){
+ var ids=Object.keys(voiceCall.extraPeers||{});
+ if(!ids.length||voiceCall.phase==="incoming"||voiceCall.phase==="outgoing")return "";
+ return '<div class="call-grid">'+ids.map(function(id){
+  var ep=voiceCall.extraPeers[id];
+  return '<div class="call-tile">'+(voiceCall.video?'<video id="call-extra-video-'+id+'" autoplay playsinline></video>':'<audio id="call-extra-audio-'+id+'" autoplay></audio>')+
+   '<span>'+esc(ep.name)+' · '+esc(ep.state)+'</span></div>';
+ }).join("")+'</div>';
 }
 function attachCallVideos(){
  var remote=document.getElementById("call-remote-video");
  if(remote&&voiceCall.remoteStream&&remote.srcObject!==voiceCall.remoteStream){
   remote.srcObject=voiceCall.remoteStream;remote.play&&remote.play().catch(function(){});
  }
+ Object.keys(voiceCall.extraPeers||{}).forEach(function(id){
+  var ep=voiceCall.extraPeers[id];if(!ep.stream)return;
+  var v=document.getElementById("call-extra-video-"+id);
+  if(v&&v.srcObject!==ep.stream){v.srcObject=ep.stream;v.play&&v.play().catch(function(){})}
+  var a=document.getElementById("call-extra-audio-"+id);
+  if(a&&a.srcObject!==ep.stream){a.srcObject=ep.stream;a.play&&a.play().catch(function(){})}
+ });
  var self=document.getElementById("call-self-video");
  if(self&&voiceCall.localStream&&self.srcObject!==voiceCall.localStream){
   self.srcObject=voiceCall.localStream;self.muted=true;self.play&&self.play().catch(function(){});
@@ -4352,6 +4518,14 @@ function cleanupVoiceCall(){
   voiceCall.localStream.getTracks().forEach(function(t){try{t.stop()}catch(e){}});
  }
  if(voiceCall.pc){try{voiceCall.pc.close()}catch(e){}}
+ Object.keys(voiceCall.extraPeers||{}).forEach(function(id){
+  var ep=voiceCall.extraPeers[id];
+  if(ep.pc){try{ep.pc.close()}catch(e){}}
+  if(ep.callId&&sb){try{sb.from("calls").update({status:"ended"}).eq("id",ep.callId).then(function(){})}catch(e){}}
+ });
+ voiceCall.extraPeers={};voiceCall.participants=[];voiceCall.roomId=null;voiceCall.groupMeta=null;
+ voiceCall.offerSeq=0;voiceCall.seenOfferSeq=0;voiceCall.handledAnswerSeq=0;voiceCall.switching=false;
+ applySpeaker(false,true);voiceCall.speaker=false;
  var audio=document.getElementById("call-remote-audio");
  if(audio){try{audio.pause()}catch(e){}audio.srcObject=null}
  voiceCall.phase="idle";voiceCall.id=null;voiceCall.role=null;voiceCall.peerId=null;
@@ -4489,6 +4663,7 @@ async function fetchCallRow(){
 }
 async function pollCurrentCall(){
  if(voiceCall.phase==="idle"||voiceCall.ending||!voiceCall.id)return;
+ pollExtraPeers();
  var token=voiceCall.token,id=voiceCall.id,role=voiceCall.role;
  var row=await fetchCallRow();
  if(!row||voiceCall.token!==token||voiceCall.id!==id||voiceCall.phase==="idle"||voiceCall.ending)return;
@@ -4496,13 +4671,38 @@ async function pollCurrentCall(){
  var peerFirst=(voiceCall.peerName||"They").split(" ")[0];
  if(role==="caller"){
   await applyRemoteIceList(row.receiver_ice);
+  if(voiceCall.pc&&row.offer&&(row.offer.seq||0)>voiceCall.seenOfferSeq&&status==="accepted"&&voiceCall.handledAnswer){
+   voiceCall.seenOfferSeq=row.offer.seq||0;
+   if(typeof row.offer.video==="boolean"&&row.offer.video!==voiceCall.video){
+    voiceCall.video=row.offer.video;
+    if(voiceCall.video&&voiceCall.localStream&&!voiceCall.localStream.getVideoTracks().length){
+     try{
+      var camStream2=await navigator.mediaDevices.getUserMedia({video:{facingMode:voiceCall.facing,width:{ideal:640},height:{ideal:480}},audio:false});
+      var camTrack2=camStream2.getVideoTracks()[0];
+      voiceCall.localStream.addTrack(camTrack2);
+      var vs2=voiceCall.pc.getSenders().find(function(x){return x.track&&x.track.kind==="video"});
+      if(vs2)await vs2.replaceTrack(camTrack2);else voiceCall.pc.addTrack(camTrack2,voiceCall.localStream);
+     }catch(e){toast("Camera could not start for the video switch.")}
+    }
+    if(!voiceCall.video&&voiceCall.localStream)voiceCall.localStream.getVideoTracks().forEach(function(t){t.stop();voiceCall.localStream.removeTrack(t)});
+    toast(voiceCall.video?"Switched to video call":"Switched to voice call");
+   }
+   try{
+    await voiceCall.pc.setRemoteDescription(new RTCSessionDescription({type:row.offer.type,sdp:row.offer.sdp}));
+    var reAns2=await voiceCall.pc.createAnswer();
+    await voiceCall.pc.setLocalDescription(reAns2);
+    await updateCallRow({answer:{type:voiceCall.pc.localDescription.type,sdp:voiceCall.pc.localDescription.sdp,seq:voiceCall.seenOfferSeq}});
+    voiceCall.handledAnswerSeq=voiceCall.seenOfferSeq;
+   }catch(e){console.warn("Sanewise renegotiate:",e)}
+   renderCallOverlay();
+  }
   if(voiceCall.token!==token||voiceCall.phase==="idle")return;
-  if(status==="accepted"&&row.answer&&!voiceCall.handledAnswer&&voiceCall.pc){
-   voiceCall.handledAnswer=true;
+  if(status==="accepted"&&row.answer&&voiceCall.pc&&(!voiceCall.handledAnswer||(row.answer.seq||0)>voiceCall.handledAnswerSeq)){
+   voiceCall.handledAnswer=true;voiceCall.handledAnswerSeq=row.answer.seq||0;
    stopCallRing();
    if(voiceCall.timeoutInt){clearTimeout(voiceCall.timeoutInt);voiceCall.timeoutInt=null}
    try{
-    await voiceCall.pc.setRemoteDescription(new RTCSessionDescription(row.answer));
+    await voiceCall.pc.setRemoteDescription(new RTCSessionDescription({type:row.answer.type,sdp:row.answer.sdp}));
     voiceCall.remoteDescSet=true;
     await flushPendingIce();
     voiceCall.phase="active";
@@ -4529,6 +4729,30 @@ async function pollCurrentCall(){
   }
  }else if(role==="receiver"){
   if(voiceCall.pc)await applyRemoteIceList(row.caller_ice);
+  if(voiceCall.pc&&row.offer&&(row.offer.seq||0)>voiceCall.seenOfferSeq&&status==="accepted"){
+   voiceCall.seenOfferSeq=row.offer.seq||0;
+   if(typeof row.offer.video==="boolean"&&row.offer.video!==voiceCall.video){
+    voiceCall.video=row.offer.video;
+    if(voiceCall.video&&voiceCall.localStream&&!voiceCall.localStream.getVideoTracks().length){
+     try{
+      var camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:voiceCall.facing,width:{ideal:640},height:{ideal:480}},audio:false});
+      var camTrack=camStream.getVideoTracks()[0];
+      voiceCall.localStream.addTrack(camTrack);
+      var vs=voiceCall.pc.getSenders().find(function(x){return x.track&&x.track.kind==="video"});
+      if(vs)await vs.replaceTrack(camTrack);else voiceCall.pc.addTrack(camTrack,voiceCall.localStream);
+     }catch(e){toast("Camera could not start for the video switch.")}
+    }
+    if(!voiceCall.video&&voiceCall.localStream)voiceCall.localStream.getVideoTracks().forEach(function(t){t.stop();voiceCall.localStream.removeTrack(t)});
+    toast(voiceCall.video?"Switched to video call":"Switched to voice call");
+   }
+   try{
+    await voiceCall.pc.setRemoteDescription(new RTCSessionDescription({type:row.offer.type,sdp:row.offer.sdp}));
+    var reAns=await voiceCall.pc.createAnswer();
+    await voiceCall.pc.setLocalDescription(reAns);
+    await updateCallRow({answer:{type:voiceCall.pc.localDescription.type,sdp:voiceCall.pc.localDescription.sdp,seq:voiceCall.seenOfferSeq}});
+   }catch(e){console.warn("Sanewise renegotiate:",e)}
+   renderCallOverlay();
+  }
   if(voiceCall.token!==token||voiceCall.phase==="idle")return;
   if(status==="cancelled"){
    finishVoiceCall(voiceCall.phase==="incoming"?peerFirst+" cancelled the call.":"Call ended.");
@@ -4608,7 +4832,8 @@ async function startVoiceCall(peerId,video){
    sb.from("calls").update({status:"cancelled"}).eq("id",ins.data.id).then(function(){});
    return;
   }
-  voiceCall.id=ins.data.id;
+  voiceCall.id=ins.data.id;voiceCall.roomId=ins.data.id;
+  applySpeaker(voiceCall.video,true);syncParticipants();
   renderCallOverlay();
   scheduleCallIceUpdate();
   startCallPolling();
@@ -4639,6 +4864,9 @@ function showIncomingCall(row){
  voiceCall.peerUsername=caller?caller.username||"":"";
  voiceCall.offer=row.offer||null;
  voiceCall.video=row.kind==="video"||!!(row.offer&&row.offer.sdp&&row.offer.sdp.indexOf("m=video")>-1);
+ voiceCall.groupMeta=(row.offer&&row.offer.group)||null;
+ voiceCall.roomId=voiceCall.groupMeta?voiceCall.groupMeta.room:row.id;
+ voiceCall.seenOfferSeq=(row.offer&&row.offer.seq)||0;
  voiceCall.camOff=false;voiceCall.minimised=false;
  voiceCall.ringingAck=true;
  try{sb.from("calls").update({ringing_at:new Date().toISOString()}).eq("id",row.id).eq("status","ringing").then(function(){})}catch(e){}
@@ -4713,8 +4941,13 @@ async function acceptVoiceCall(){
   voiceCall.phase="active";
   voiceCall.startedAt=Date.now();
   voiceCall.statusOverride=voiceCall.connected?"":"Connecting…";
+  applySpeaker(voiceCall.video,true);syncParticipants();
   renderCallOverlay();startCallTimer();startCallPolling();
   scheduleCallIceUpdate();
+  if(voiceCall.groupMeta&&Array.isArray(voiceCall.groupMeta.members)){
+   var others=voiceCall.groupMeta.members.filter(function(mid){return mid!==m.id&&mid!==voiceCall.peerId});
+   others.forEach(function(mid,i){setTimeout(function(){inviteParticipant(mid,true)},600*(i+1))});
+  }
  }catch(e){
   console.warn("Sanewise call accept:",e);
   if(voiceCall.token===token){
@@ -4751,6 +4984,222 @@ function toggleCallMute(){
  renderCallOverlay();
  toast(voiceCall.muted?"Microphone muted":"Microphone on");
 }
+function applySpeaker(on,silent){
+ voiceCall.speaker=!!on;
+ var bridge=androidBridge();
+ var native=false;
+ if(bridge&&bridge.setSpeakerphone){try{native=!!bridge.setSpeakerphone(!!on)}catch(e){}}
+ document.querySelectorAll("#call-remote-audio,.call-tile audio,.call-remote-video").forEach(function(el){
+  el.volume=on?1:0.85;
+  if(el.setSinkId){try{el.setSinkId("")}catch(e){}}
+ });
+ if(!silent)toast(on?(native?"Loudspeaker on 🔊":"Loudspeaker on 🔊 — in the browser, your phone speaker controls also apply.")
+  :(native?"Loudspeaker off — earpiece.":"Loudspeaker off."));
+ return native;
+}
+function syncParticipants(){
+ var meUser=me();
+ var list=[];
+ if(meUser)list.push({id:meUser.id,name:"You",state:"joined"});
+ if(voiceCall.peerId)list.push({id:voiceCall.peerId,name:voiceCall.peerName||"Sanewise member",
+  state:voiceCall.connected?"joined":voiceCall.phase==="outgoing"?(voiceCall.ringingAck?"ringing":"calling"):"connecting"});
+ Object.keys(voiceCall.extraPeers||{}).forEach(function(id){
+  var ep=voiceCall.extraPeers[id];
+  if(!list.some(function(x){return x.id===id}))
+   list.push({id:id,name:ep.name,state:ep.state,extra:true});
+ });
+ voiceCall.participants=list;
+}
+async function renegotiateLeg(pc,callId,role){
+ if(!pc||!callId)return;
+ var offer=await pc.createOffer({offerToReceiveAudio:true,offerToReceiveVideo:true});
+ await pc.setLocalDescription(offer);
+ voiceCall.offerSeq++;
+ var payload={type:pc.localDescription.type,sdp:pc.localDescription.sdp,
+  seq:voiceCall.offerSeq,video:voiceCall.video,
+  group:voiceCall.groupMeta||{room:voiceCall.roomId||voiceCall.id,video:voiceCall.video}};
+ await sb.from("calls").update({offer:payload}).eq("id",callId);
+}
+async function switchCallVideo(){
+ if(voiceCall.phase!=="active"&&voiceCall.phase!=="connecting"){toast("Join the call first, then switch.");return}
+ if(voiceCall.switching)return;
+ voiceCall.switching=true;
+ var toVideo=!voiceCall.video;
+ try{
+  if(toVideo){
+   var fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:voiceCall.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false});
+   var track=fresh.getVideoTracks()[0];
+   if(voiceCall.localStream){
+    voiceCall.localStream.getVideoTracks().forEach(function(t){t.stop();voiceCall.localStream.removeTrack(t)});
+    voiceCall.localStream.addTrack(track);
+   }
+   var pcs=[voiceCall.pc].concat(Object.keys(voiceCall.extraPeers).map(function(id){return voiceCall.extraPeers[id].pc}));
+   for(var i=0;i<pcs.length;i++){
+    if(!pcs[i])continue;
+    var sender=pcs[i].getSenders().find(function(x){return x.track&&x.track.kind==="video"});
+    if(sender)await sender.replaceTrack(track);
+    else pcs[i].addTrack(track,voiceCall.localStream);
+   }
+   voiceCall.video=true;voiceCall.camOff=false;
+   if(!voiceCall.speaker)applySpeaker(true,true);
+  }else{
+   if(voiceCall.localStream)voiceCall.localStream.getVideoTracks().forEach(function(t){t.enabled=false;t.stop();voiceCall.localStream.removeTrack(t)});
+   voiceCall.video=false;voiceCall.camOff=false;
+  }
+  if(voiceCall.groupMeta)voiceCall.groupMeta.video=voiceCall.video;
+  renderCallOverlay();
+  await renegotiateLeg(voiceCall.pc,voiceCall.id,voiceCall.role);
+  var ids=Object.keys(voiceCall.extraPeers);
+  for(var j=0;j<ids.length;j++){
+   var ep=voiceCall.extraPeers[ids[j]];
+   if(ep.pc&&ep.callId)await renegotiateLeg(ep.pc,ep.callId,ep.role);
+  }
+  toast(toVideo?"Switching to video call…":"Switching to voice call…");
+ }catch(e){
+  toast(toVideo?"Camera could not start. Allow camera access, then tap Video again.":"Could not switch. Please try again.");
+ }finally{voiceCall.switching=false;renderCallOverlay()}
+}
+function addParticipantModal(){
+ var m=me();if(!m)return;
+ syncParticipants();
+ if(voiceCall.participants.length>=6){toast("This call is full — Sanewise group calls work best with up to 6 people.");return}
+ var inCall={};voiceCall.participants.forEach(function(x){inCall[x.id]=1});
+ var friendIds=[];
+ (DB.friendships||[]).forEach(function(pair){
+  var other=pair[0]===m.id?pair[1]:pair[1]===m.id?pair[0]:null;
+  if(other&&!inCall[other])friendIds.push(other);
+ });
+ var rows=friendIds.map(function(id){return userById(id)}).filter(Boolean);
+ openModal(modalHead("Add someone to this call","They will ring and join this same "+(voiceCall.video?"video":"voice")+" call. Group calls work best with up to 6 people.")+
+  (rows.length?rows.map(function(u){
+   return '<button class="contact-row" data-action="call-invite" data-id="'+u.id+'">'+avatar(u,44,false)+
+    '<span style="flex:1;text-align:left"><b>'+esc(u.name)+'</b><br><small style="color:var(--muted)">@'+esc(u.username)+' · '+(isOnlineNow(u)?"Online now":"Invite to join")+'</small></span>'+icon("phone",19)+'</button>';
+  }).join(""):'<p style="color:var(--muted)">No friends available to add. Add friends first, then invite them into a call.</p>')+
+  '<button class="btn btn-grey" data-action="close-modal" style="width:100%;margin-top:12px">Cancel</button>');
+}
+function wireExtraPeer(ep){
+ ep.pc.ontrack=function(ev){
+  ep.stream=ev.streams&&ev.streams[0]?ev.streams[0]:new MediaStream([ev.track]);
+  ep.state="joined";syncParticipants();renderCallOverlay();
+ };
+ ep.pc.onicecandidate=function(ev){
+  if(!ev.candidate||!ep.callId)return;
+  try{ep.localIce.push(ev.candidate.toJSON())}catch(e){}
+  clearTimeout(ep.iceTimer);
+  ep.iceTimer=setTimeout(function(){
+   var patch={};patch[ep.role==="caller"?"caller_ice":"receiver_ice"]=ep.localIce.slice();
+   sb.from("calls").update(patch).eq("id",ep.callId).then(function(){});
+  },250);
+ };
+ ep.pc.onconnectionstatechange=function(){
+  if(ep.pc.connectionState==="connected"){ep.state="joined";syncParticipants();renderCallOverlay()}
+  else if(ep.pc.connectionState==="disconnected"){ep.state="reconnecting";syncParticipants();renderCallOverlay()}
+  else if(ep.pc.connectionState==="failed"){ep.state="left";syncParticipants();renderCallOverlay()}
+ };
+}
+async function inviteParticipant(peerId,meshLeg){
+ var m=me(),peer=userById(peerId);
+ if(!m||!peer){toast("That person is no longer on Sanewise.");return}
+ if(voiceCall.extraPeers[peerId]||voiceCall.peerId===peerId)return;
+ syncParticipants();
+ if(voiceCall.participants.length>=6){toast("This call is full — up to 6 people.");return}
+ closeModal();
+ if(!voiceCall.roomId)voiceCall.roomId=voiceCall.id||uid("room");
+ var memberIds=voiceCall.participants.map(function(x){return x.id});
+ if(memberIds.indexOf(peerId)<0)memberIds.push(peerId);
+ voiceCall.groupMeta={room:voiceCall.roomId,members:memberIds,video:voiceCall.video,
+  names:voiceCall.participants.map(function(x){return {id:x.id,name:x.id===m.id?m.name:x.name}})};
+ var pc=new RTCPeerConnection({iceServers:CALL_ICE_SERVERS});
+ var ep={pc:pc,name:peer.name,state:meshLeg?"connecting":"ringing",role:"caller",
+  callId:null,stream:null,localIce:[],seenIce:{},handledAnswerSeq:0,seenOfferSeq:0};
+ voiceCall.extraPeers[peerId]=ep;
+ if(voiceCall.localStream)voiceCall.localStream.getTracks().forEach(function(t){pc.addTrack(t,voiceCall.localStream)});
+ wireExtraPeer(ep);
+ syncParticipants();renderCallOverlay();
+ try{
+  var offer=await pc.createOffer({offerToReceiveAudio:true,offerToReceiveVideo:true});
+  await pc.setLocalDescription(offer);
+  var row={caller_id:m.id,caller_name:m.name,receiver_id:peer.id,receiver_name:peer.name,
+   status:"ringing",kind:voiceCall.video?"video":"voice",
+   offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp,seq:0,video:voiceCall.video,group:voiceCall.groupMeta},
+   caller_ice:[],receiver_ice:[]};
+  var ins=await sb.from("calls").insert(row).select("*").maybeSingle();
+  if(ins.error&&/kind|column|schema/i.test(ins.error.message||"")){delete row.kind;ins=await sb.from("calls").insert(row).select("*").maybeSingle()}
+  if(ins.error||!ins.data)throw new Error(ins.error?ins.error.message:"invite failed");
+  ep.callId=ins.data.id;
+  if(!meshLeg)toast("Calling "+peer.name.split(" ")[0]+" to join this call…");
+  setTimeout(function(){
+   if(voiceCall.extraPeers[peerId]===ep&&ep.state==="ringing"){
+    ep.state="no answer";syncParticipants();renderCallOverlay();
+    sb.from("calls").update({status:"missed"}).eq("id",ep.callId).eq("status","ringing").then(function(){});
+   }
+  },45000);
+ }catch(e){
+  ep.state="could not invite";syncParticipants();renderCallOverlay();
+  toast("Could not invite "+peer.name.split(" ")[0]+". Check your connection and try again.");
+ }
+}
+async function acceptMeshLeg(row){
+ var m=me();if(!m||voiceCall.extraPeers[row.caller_id])return;
+ var caller=userById(row.caller_id);
+ var pc=new RTCPeerConnection({iceServers:CALL_ICE_SERVERS});
+ var ep={pc:pc,name:row.caller_name||(caller?caller.name:"Sanewise member"),state:"connecting",
+  role:"receiver",callId:row.id,stream:null,localIce:[],seenIce:{},handledAnswerSeq:0,
+  seenOfferSeq:(row.offer&&row.offer.seq)||0};
+ voiceCall.extraPeers[row.caller_id]=ep;
+ if(voiceCall.localStream)voiceCall.localStream.getTracks().forEach(function(t){pc.addTrack(t,voiceCall.localStream)});
+ wireExtraPeer(ep);
+ try{
+  await pc.setRemoteDescription(new RTCSessionDescription({type:row.offer.type,sdp:row.offer.sdp}));
+  var answer=await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await sb.from("calls").update({status:"accepted",
+   answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp,seq:(row.offer&&row.offer.seq)||0},
+   receiver_ice:[]}).eq("id",row.id).eq("status","ringing");
+  ep.state="joined";syncParticipants();renderCallOverlay();
+ }catch(e){ep.state="left";syncParticipants();renderCallOverlay()}
+}
+function removeParticipant(peerId){
+ var ep=voiceCall.extraPeers[peerId];if(!ep)return;
+ if(ep.pc){try{ep.pc.close()}catch(e){}}
+ if(ep.callId)sb.from("calls").update({status:"ended"}).eq("id",ep.callId).then(function(){});
+ delete voiceCall.extraPeers[peerId];
+ syncParticipants();renderCallOverlay();
+ toast(ep.name.split(" ")[0]+" removed from the call.");
+}
+async function pollExtraPeers(){
+ var ids=Object.keys(voiceCall.extraPeers||{});
+ for(var i=0;i<ids.length;i++){
+  var ep=voiceCall.extraPeers[ids[i]];
+  if(!ep.callId)continue;
+  var r=await sb.from("calls").select("*").eq("id",ep.callId).maybeSingle();
+  if(r.error||!r.data)continue;
+  var row=r.data,status=String(row.status||"").toLowerCase();
+  var iceList=ep.role==="caller"?row.receiver_ice:row.caller_ice;
+  if(Array.isArray(iceList))for(var j=0;j<iceList.length;j++){
+   var cand=iceList[j],key=cand.candidate||JSON.stringify(cand);
+   if(ep.seenIce[key])continue;ep.seenIce[key]=1;
+   try{await ep.pc.addIceCandidate(new RTCIceCandidate(cand))}catch(e){}
+  }
+  if(ep.role==="caller"&&row.answer&&(row.answer.seq||0)>ep.handledAnswerSeq&&status==="accepted"){
+   ep.handledAnswerSeq=row.answer.seq||0;
+   try{await ep.pc.setRemoteDescription(new RTCSessionDescription({type:row.answer.type,sdp:row.answer.sdp}))}catch(e){}
+   ep.state="joined";syncParticipants();renderCallOverlay();
+  }
+  if(ep.role==="receiver"&&row.offer&&(row.offer.seq||0)>ep.seenOfferSeq&&status==="accepted"){
+   ep.seenOfferSeq=row.offer.seq||0;
+   if(typeof row.offer.video==="boolean")voiceCall.video=row.offer.video;
+   try{
+    await ep.pc.setRemoteDescription(new RTCSessionDescription({type:row.offer.type,sdp:row.offer.sdp}));
+    var ans=await ep.pc.createAnswer();await ep.pc.setLocalDescription(ans);
+    await sb.from("calls").update({answer:{type:ep.pc.localDescription.type,sdp:ep.pc.localDescription.sdp,seq:ep.seenOfferSeq}}).eq("id",ep.callId);
+   }catch(e){}
+   renderCallOverlay();
+  }
+  if(status==="declined"&&ep.state!=="declined"){ep.state="declined";syncParticipants();renderCallOverlay();toast(ep.name.split(" ")[0]+" declined to join.")}
+  if((status==="ended"||status==="missed"||status==="cancelled")&&ep.state==="joined"){ep.state="left";syncParticipants();renderCallOverlay()}
+ }
+}
 async function checkIncomingCalls(){
  var m=me();
  if(!sb||!server.user||!m||m.isBanned||callWatcherBusy)return;
@@ -4774,6 +5223,12 @@ async function checkIncomingCalls(){
     continue;
    }
    if(voiceCall.id===row.id)continue;
+   var grp=row.offer&&row.offer.group;
+   if(voiceCall.phase!=="idle"&&grp&&!isBlocked(m,row.caller_id)&&
+      (grp.room===voiceCall.roomId||row.caller_id===voiceCall.peerId||voiceCall.extraPeers[row.caller_id]||
+       (Array.isArray(grp.members)&&grp.members.indexOf(voiceCall.peerId)>-1))){
+    acceptMeshLeg(row);continue;
+   }
    if(voiceCall.phase!=="idle"||isBlocked(m,row.caller_id)){
     /* Busy (or blocked): politely decline so the caller is not left ringing. */
     sb.from("calls").update({status:"declined"}).eq("id",row.id).eq("status","ringing").then(function(){});
@@ -4835,6 +5290,20 @@ document.addEventListener("click",async function(e){
  if(!m)return;
  switch(a){
   case "nav":{var nv=el.getAttribute("data-view");ui.searchQ="";go(nv);if(nv==="admin")fetchAdminData();if((nv==="page"||nv==="manage-page")&&!server.pagesLoaded)refreshServer(false);break}
+  case "feed-tab":{ui.feedTab=el.getAttribute("data-tab")==="following"?"following":"foryou";
+   try{localStorage.setItem("sanewise_feed_tab",ui.feedTab)}catch(e){}render(true);break}
+  case "why-post":{
+   ui.postMenu=null;
+   var wp=DB.posts.find(function(x){return x.id===id});
+   var reasons=(feedReasons&&feedReasons[id])||[];
+   if(!reasons.length&&wp){var sc=scorePost(m,wp,feedContext(m));reasons=sc.reasons}
+   openModal(modalHead("Why am I seeing this?","Sanewise ranks your For You feed from real signals only — no fake likes or paid boosting.")+
+    (reasons.length?'<ul style="margin:0 0 14px;padding-left:20px;color:var(--muted);display:grid;gap:8px">'+
+     reasons.map(function(r){return '<li>'+esc(r)+'</li>'}).join("")+'</ul>'
+     :'<p style="color:var(--muted);margin:0 0 14px">This post is here because it is recent and public on Sanewise.</p>')+
+    '<p style="color:var(--muted);margin:0 0 14px">You control it: hide posts you do not want, block or report people, and use the Following tab for only your friends and Pages you follow, newest first.</p>'+
+    '<button class="btn btn-primary" data-action="close-modal">Got it</button>');
+   break}
   case "nav-notifications":go("notifications");break;
   case "nav-saved":go("saved");break;
   case "nav-groups":go("groups");break;
@@ -5557,13 +6026,15 @@ document.addEventListener("click",async function(e){
   case "call-mute":toggleCallMute();break;
   case "call-cam":{voiceCall.camOff=!voiceCall.camOff;
    if(voiceCall.localStream)voiceCall.localStream.getVideoTracks().forEach(function(t){t.enabled=!voiceCall.camOff});
-   renderCallOverlay();toast(voiceCall.camOff?"Camera off — voice only.":"Camera on.");break}
+   renderCallOverlay();toast(voiceCall.camOff?"Video paused — they cannot see you.":"Video resumed.");break}
   case "call-flip":{(async function(){
    voiceCall.facing=voiceCall.facing==="user"?"environment":"user";
    try{
     var fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:voiceCall.facing,width:{ideal:640},height:{ideal:480}},audio:false});
     var track=fresh.getVideoTracks()[0];
-    if(voiceCall.pc){var sender=voiceCall.pc.getSenders().find(function(x){return x.track&&x.track.kind==="video"});
+    var allPcs=[voiceCall.pc].concat(Object.keys(voiceCall.extraPeers).map(function(pid){return voiceCall.extraPeers[pid].pc}));
+    for(var fi=0;fi<allPcs.length;fi++){if(!allPcs[fi])continue;
+     var sender=allPcs[fi].getSenders().find(function(x){return x.track&&x.track.kind==="video"});
      if(sender)await sender.replaceTrack(track)}
     if(voiceCall.localStream){
      voiceCall.localStream.getVideoTracks().forEach(function(t){t.stop();voiceCall.localStream.removeTrack(t)});
@@ -5573,7 +6044,11 @@ document.addEventListener("click",async function(e){
    }catch(e){toast("Camera could not flip on this device.")}
   })();break}
   case "call-minimise":{voiceCall.minimised=!voiceCall.minimised;renderCallOverlay();break}
-  case "call-speaker":toast("Use your phone's volume and speaker controls during the call.");break;
+  case "call-speaker":{applySpeaker(!voiceCall.speaker);renderCallOverlay();break}
+  case "call-switch-video":switchCallVideo();break;
+  case "call-add":addParticipantModal();break;
+  case "call-invite":inviteParticipant(id,false);break;
+  case "call-remove":removeParticipant(id);break;
   case "close-modal":closeModal();render(true);break;
   case "view-story":{
    var st=(DB.stories||[]).find(function(x){return x.id===id});if(!st)break;
@@ -6097,6 +6572,7 @@ initServer();
 .feed-hero h2{margin:0 0 4px;font-size:21px;letter-spacing:-.02em}
 .feed-hero p{margin:0;color:#e6e0ff;font-size:13.5px;font-weight:600}
 .feed-hero .gold{color:#ffd27a}
+.feed-tabs{display:flex;gap:8px;margin:0 0 12px}.feed-tabs button{flex:1;padding:11px;border-radius:99px;font-weight:800;background:var(--input);color:var(--muted)}.feed-tabs button.on{background:var(--brand);color:#fff}.feed-why{color:var(--muted);font-size:13px;margin:-4px 2px 12px}
 .feed-shortcuts{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 13px;scrollbar-width:none}
 .feed-shortcuts::-webkit-scrollbar{display:none}
 .feed-shortcuts button{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:10px 15px;font-weight:800;color:var(--text);min-height:46px}
