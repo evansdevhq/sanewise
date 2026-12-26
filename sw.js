@@ -1,7 +1,7 @@
 /* Sanewise service worker: offline shell + Web Push.
    Scope is confined to ./ by registration in index.html, so sibling
    sites on evansdevhq.github.io are never captured. */
-const CACHE = 'sanewise-v31-2027-background-active';
+const CACHE = 'sanewise-v32-2027-pull-refresh';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

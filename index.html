@@ -638,6 +638,24 @@ img{max-width:100%}
 @media(max-width:820px){.conn-pill .conn-text{display:none}.conn-pill .conn-short{display:inline}.conn-pill{padding:7px 10px}}
 .auth-wrap,.layout{animation:splash-in .25s ease both}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---------- Pull to refresh ---------- */
+html,body{overscroll-behavior-y:none}
+.ptr-indicator{position:fixed;left:50%;top:calc(var(--header-h) + 8px);z-index:90;display:flex;align-items:center;gap:9px;padding:9px 16px 9px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 32px rgba(27,22,51,.20);font-size:13.5px;font-weight:800;color:var(--text);opacity:0;pointer-events:none;transform:translate(-50%,-16px);transition:opacity .18s ease,transform .18s ease;white-space:nowrap}
+.ptr-indicator.show{opacity:1}
+.ptr-ring{width:24px;height:24px;flex:none;border-radius:50%;border:3px solid var(--brand-soft);border-top-color:var(--brand);border-right-color:var(--accent);display:grid;place-items:center}
+.ptr-ring i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:block}
+.ptr-indicator.spinning .ptr-ring{animation:ptr-spin .7s linear infinite}
+@keyframes ptr-spin{to{transform:rotate(360deg)}}
+.ptr-btn{display:inline-flex;align-items:center;gap:7px;background:var(--brand-soft);color:var(--brand-d);border-radius:99px;padding:8px 15px;font-weight:800;font-size:13.5px;min-height:40px}
+[data-theme="dark"] .ptr-btn{color:#b7a6ff}
+.ptr-btn:active{transform:scale(.97)}
+.ptr-btn[disabled]{opacity:.55}
+.ptr-btn .ptr-ring{width:17px;height:17px;border-width:2.5px}
+.ptr-btn .ptr-ring i{display:none}
+.ptr-btn.spinning .ptr-ring{animation:ptr-spin .7s linear infinite}
+.ptr-bar{display:flex;justify-content:flex-end;margin:0 0 12px}
+@media(prefers-reduced-motion:reduce){.ptr-indicator{transition:none}}
 </style>
 </head>
 <body>
@@ -797,7 +815,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.3-background-active";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.4-pull-refresh";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -2651,7 +2669,7 @@ function helpHTML(m){
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Everything here is real</h3><p style="margin:0;color:var(--muted)">There are no sample posts, sample people or demo accounts on Sanewise. Posts, likes, comments, stories (visible for 24 hours), groups, friends, messages, voice notes and voice calls are all live. If a page looks empty, it is truly empty — be the first to post, create the first group, or invite your people. Only small device preferences (dark mode, saved posts, hidden posts and your blocked list) stay on this phone.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Privacy & security</h3><p style="margin:0 0 13px;color:var(--muted)">Private messages can only be read by you and the person you are chatting with. Other people never see your email address, and private accounts and private groups hide content from people who are not approved.</p><button class="btn btn-soft" data-action="nav" data-view="privacy">Privacy & security</button></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The official Sanewise page</h3><p style="margin:0 0 13px;color:var(--muted)">The official page is named <b>Sanewise</b> (@sanewise) and carries a <b>pink verification tick</b>. It is managed by Solomon Azubuike, visible to signed-in members, and contains guides on how to use Sanewise and how to invite your people.</p><button class="btn btn-soft" data-action="nav" data-view="page">Open the official page</button></section>'+
-  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 10.0.0, about 82 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
+  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 10.1.0, about 84 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Private calls and public Live</h3><p style="margin:0;color:var(--muted)"><b>Private video calls</b> live inside your chats and groups only — they are not public and do not appear in Watch. <b>Go Live</b> is the public feature: anyone with your live link can watch, comment and react.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Email verification and installing</h3><p style="margin:0;color:var(--muted)">New accounts verify their email before logging in. If the email does not arrive, check Spam or Promotions, then use <b>Resend verification email</b>. Phone verification is coming soon and needs an SMS provider. To install Sanewise, use the install prompt or Settings — once installed on a device, the prompt will not appear there again.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The Sane family</h3><p style="margin:0 0 13px;color:var(--muted)">Sanewise and GbeseBook are live today under Sane. More apps are coming — we\'re not competing with anybody, we\'re just starting.</p><button class="btn btn-soft" data-action="nav" data-view="apps">See Sane apps</button></section>'+
@@ -6957,6 +6975,194 @@ document.addEventListener("click",function(e){
  var parts=(el.getAttribute("data-id")||"").split(":");
  orderModal(m,parts[0],parts.slice(1).join(":"));
 },true);
+})();
+</script>
+
+<script>
+/* ---------- Pull to refresh ----------
+   Draw the screen down from the top to refresh the timeline, chats and
+   other lists, the way people expect on a phone. Only starts when the
+   list is already at the very top, never during a call, a modal, or
+   while typing in a form. A Refresh button is the fallback. */
+(function(){
+"use strict";
+var VIEWS={home:1,chat:1,notifications:1,watch:1,page:1,profile:1,friends:1,
+ groups:1,group:1,saved:1,pages:1,communities:1,opportunities:1,events:1,
+ market:1,jobs:1,fundraisers:1,services:1,classes:1,memories:1,hub:1,
+ menu:1,search:1};
+var THRESHOLD=72, MAXPULL=118;
+var ind=null, label=null, ring=null;
+var startX=0, startY=0, pulling=false, armed=false, refreshing=false, scroller=null;
+
+function ensureIndicator(){
+ if(ind&&document.body.contains(ind))return ind;
+ ind=document.createElement("div");
+ ind.className="ptr-indicator"; ind.id="ptr-indicator";
+ ind.setAttribute("role","status"); ind.setAttribute("aria-live","polite");
+ ring=document.createElement("span"); ring.className="ptr-ring";
+ ring.appendChild(document.createElement("i"));
+ label=document.createElement("span"); label.textContent="Pull to refresh";
+ ind.appendChild(ring); ind.appendChild(label);
+ document.body.appendChild(ind);
+ return ind;
+}
+function showIndicator(text,spin,offset){
+ ensureIndicator();
+ label.textContent=text;
+ ind.classList.toggle("spinning",!!spin);
+ ind.classList.add("show");
+ ind.style.transform="translate(-50%,"+Math.round(offset||0)+"px)";
+ if(ring&&!spin)ring.style.transform="rotate("+Math.round((offset||0)*3)+"deg)";
+ else if(ring)ring.style.transform="";
+}
+function hideIndicator(){
+ if(!ind)return;
+ ind.classList.remove("show","spinning");
+ ind.style.transform="translate(-50%,-16px)";
+}
+function haptic(){
+ try{
+  var b=(typeof androidBridge==="function")?androidBridge():null;
+  if(b&&b.vibrate){b.vibrate(18);return}
+ }catch(e){}
+ try{if(navigator.vibrate)navigator.vibrate(18)}catch(e){}
+}
+function blocked(){
+ if(refreshing)return true;
+ if(typeof me!=="function"||!me())return true;
+ if(!VIEWS[ui.view])return true;
+ var overlay=document.getElementById("overlay-root");
+ if(overlay&&overlay.innerHTML.trim())return true;
+ var call=document.getElementById("call-root");
+ if(call&&call.innerHTML.trim())return true;
+ if(typeof voiceCall!=="undefined"&&voiceCall&&voiceCall.phase&&voiceCall.phase!=="idle")return true;
+ if(ui.postMenu||ui.msgMenu||ui.emojiOpen)return true;
+ return false;
+}
+/* The element that actually scrolls for this touch: the chat list or
+   thread inside Chats, otherwise the page itself. */
+function scrollTargetFor(target){
+ if(ui.view==="chat"&&target&&target.closest){
+  var inner=target.closest(".conv-scroll,#thread-scroll");
+  if(inner)return inner;
+ }
+ return null; /* null = window */
+}
+function atTop(el){
+ if(el)return el.scrollTop<=0;
+ return (window.scrollY||(document.documentElement&&document.documentElement.scrollTop)||0)<=0;
+}
+function isFormTarget(t){
+ return !!(t&&t.closest&&t.closest("input,textarea,select,[contenteditable='true']"));
+}
+function isHorizontalScroller(t){
+ var el=t&&t.closest?t.closest(".status-row,.s27-strip,.emoji-pop"):null;
+ return !!el;
+}
+
+async function doRefresh(source){
+ if(refreshing)return;
+ refreshing=true;
+ showIndicator("Refreshing…",true,10);
+ document.querySelectorAll(".ptr-btn").forEach(function(b){
+  b.classList.add("spinning");b.disabled=true;
+  var t=b.querySelector(".ptr-btn-text");if(t)t.textContent="Refreshing…";
+ });
+ var y=window.scrollY||0;
+ var thread=document.getElementById("thread-scroll");
+ var threadAtBottom=thread?(thread.scrollHeight-thread.scrollTop-thread.clientHeight<80):false;
+ var threadTop=thread?thread.scrollTop:0;
+ try{
+  if(typeof refreshChecklistData==="function"&&(ui.view==="home"||ui.view==="menu"||ui.view==="hub")){
+   try{refreshChecklistData(true)}catch(e){}
+  }
+  if(typeof refreshServer==="function"){
+   /* refreshServer re-renders with scroll and composer preserved when
+      data changed; wait until its refresh actually finishes. */
+   await refreshServer(false);
+   var guard=0;
+   while(typeof server!=="undefined"&&server.refreshing&&guard++<80){
+    await new Promise(function(r){setTimeout(r,100)});
+   }
+   if(typeof preserveAndRender==="function"&&!(document.getElementById("overlay-root")||{}).innerHTML){
+    preserveAndRender();
+   }
+  }
+  if(ui.view!=="chat"&&y>0)window.scrollTo(0,y);
+  var th=document.getElementById("thread-scroll");
+  if(th)th.scrollTop=threadAtBottom?th.scrollHeight:threadTop;
+  showIndicator((typeof server!=="undefined"&&server.status==="offline")
+   ?"You are offline — showing saved content":"Updated",false,10);
+ }catch(e){
+  showIndicator("Could not refresh. Check your connection.",false,10);
+ }finally{
+  refreshing=false;
+  document.querySelectorAll(".ptr-btn").forEach(function(b){
+   b.classList.remove("spinning");b.disabled=false;
+   var t=b.querySelector(".ptr-btn-text");if(t)t.textContent="Refresh";
+  });
+  setTimeout(hideIndicator,900);
+ }
+}
+window.__sanewisePullRefresh=doRefresh;
+
+document.addEventListener("touchstart",function(e){
+ pulling=false;armed=false;
+ if(blocked()||e.touches.length!==1)return;
+ if(isFormTarget(e.target)||isHorizontalScroller(e.target))return;
+ scroller=scrollTargetFor(e.target);
+ if(!atTop(scroller))return;
+ startX=e.touches[0].clientX;startY=e.touches[0].clientY;
+ pulling=true;
+},{passive:true});
+
+document.addEventListener("touchmove",function(e){
+ if(!pulling||refreshing||e.touches.length!==1)return;
+ if(blocked()){pulling=false;hideIndicator();return}
+ var dx=e.touches[0].clientX-startX;
+ var dy=e.touches[0].clientY-startY;
+ if(dy<=0||Math.abs(dx)>Math.abs(dy)){ /* scrolling up or sideways: not a pull */
+  if(dy<-6||Math.abs(dx)>24){pulling=false;hideIndicator()}
+  return;
+ }
+ if(!atTop(scroller)){pulling=false;hideIndicator();return}
+ var pull=Math.min(MAXPULL,dy*0.55);
+ if(e.cancelable)e.preventDefault();
+ var nowArmed=pull>=THRESHOLD;
+ if(nowArmed&&!armed)haptic();
+ armed=nowArmed;
+ showIndicator(armed?"Release to refresh":"Pull to refresh",false,pull-34);
+},{passive:false});
+
+function endTouch(){
+ if(!pulling)return;
+ pulling=false;
+ if(armed&&!blocked()){armed=false;doRefresh("pull")}
+ else{armed=false;hideIndicator()}
+}
+document.addEventListener("touchend",endTouch,{passive:true});
+document.addEventListener("touchcancel",function(){pulling=false;armed=false;hideIndicator()},{passive:true});
+
+/* Refresh button fallback, shown at the top of the main lists. */
+function refreshBarHTML(){
+ return '<div class="ptr-bar"><button type="button" class="ptr-btn" data-ptr-refresh aria-label="Refresh">'
+  +'<span class="ptr-ring" aria-hidden="true"><i></i></span>'
+  +'<span class="ptr-btn-text">Refresh</span></button></div>';
+}
+document.addEventListener("click",function(e){
+ var b=e.target&&e.target.closest?e.target.closest("[data-ptr-refresh]"):null;
+ if(!b)return;
+ e.preventDefault();
+ if(!blocked()||refreshing)doRefresh("button");
+});
+if(typeof viewHTML==="function"){
+ var _viewHTMLptr=viewHTML;
+ viewHTML=function(m){
+  var html=_viewHTMLptr(m);
+  if(VIEWS[ui.view]&&ui.view!=="chat")return refreshBarHTML()+html;
+  return html;
+ };
+}
 })();
 </script>
 
