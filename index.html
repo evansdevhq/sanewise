@@ -80,7 +80,7 @@ h1,h2,h3{letter-spacing:-.018em}
 button,a,[data-action]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:active,[data-action]:active{transform:scale(.97)}
 button,.conv-row,.notif-row,.set-row{transition:transform .05s ease,background .12s ease,opacity .12s ease}
-button.busy,[data-action].busy{opacity:.6;pointer-events:none}
+button.busy,[data-action].busy{opacity:.6}/* never pointer-events:none here: set on pointerdown it kills the tap click */
 .msg-wrap.pending{opacity:.65}
 #sanewise-update-banner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:560px;margin:0 auto;background:linear-gradient(120deg,#2a1a7a,#5b3df0 60%,#be185d 135%);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 38px rgba(20,10,60,.38);display:flex;gap:12px;align-items:center}
 #sanewise-update-banner b{display:block;font-size:15px}
@@ -865,7 +865,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.10-typing-popups-share";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.11-click-fix";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1494,7 +1494,7 @@ function canSeePostsOf(m,authorId){
  return true;
 }
 function visiblePost(m,p){return canSeePostsOf(m,p.authorId)}
-function avatar(u,size,clickable){if(!u)return"";size=size||42;var g=AV_GRADS[u.color%AV_GRADS.length];
+function avatar(u,size,clickable){if(!u)return"";size=size||42;var g=AV_GRADS[Math.abs(u.color||0)%AV_GRADS.length]||AV_GRADS[0];
  var photoUrl=safeImgUrl(u.photo);
  var inner=photoUrl?'<img loading="lazy" decoding="async" src="'+esc(photoUrl)+'" alt="'+esc(u.name)+'">':esc(initials(u.name));
  return '<span class="avatar-wrap"><span class="avatar" '+(clickable===false?"":'data-action="open-profile" data-id="'+u.id+'" role="button" aria-label="'+esc(u.name)+'"')+' style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.38)+'px;background:linear-gradient(135deg,'+g[0]+","+g[1]+')">'+inner+"</span>"+(size>=34&&activeRecently(u)?'<span class="presence-dot" title="Active recently on Sanewise"></span>':"")+"</span>"}
@@ -3387,7 +3387,7 @@ function openStory(st){
 function storyModal(st){
  var m=me();
  var u=userById(st.authorId)||{id:st.authorId,name:st.authorName||"Sanewise member",username:"",color:hashColor(st.authorId),photo:""};
- var g=AV_GRADS[u.color%AV_GRADS.length];
+ var g=AV_GRADS[Math.abs(u.color||0)%AV_GRADS.length]||AV_GRADS[0];
  var own=!!(m&&st.authorId===m.id);
  var queue=(ui.storyQueue&&ui.storyQueue.length)?ui.storyQueue:(m?statusQueue(m):[st.id]);
  var groupItems=queue.map(function(id){
