@@ -1,7 +1,7 @@
 {
-  "webVersion": "2027.5.7-feed-algorithm",
+  "webVersion": "2027.5.10-typing-popups-share",
   "androidVersion": "10.2.0",
   "androidVersionCode": 12,
   "apkUrl": "https://evansdevhq.github.io/sanewise/Sanewise.apk",
-  "notes": "Stable inbox, faster buttons, in-app updates, loudspeaker, voice/video switching, pause video, add people to calls, and a For You feed algorithm."
+  "notes": "Stable inbox, fast buttons, in-app Update now, loudspeaker, voice/video switch, pause video, add participant, feed algorithm, share sheet for WhatsApp/Facebook/TikTok/YouTube/X/Telegram/Instagram/Email/SMS, Sanewise link previews, private admin status, duplicate-name identity verification with AI admin assistant. Polished heads-up notification popups with Reply, missed-call Call back, bigger Answer/Decline. Realtime typing and recording indicators with privacy toggle."
 }
