@@ -528,6 +528,10 @@ h1,h2,h3{letter-spacing:-.018em}
 .call-overlay.minimised .call-main,.call-overlay.minimised .call-brand{display:none}
 .call-overlay.minimised .call-controls{position:relative;z-index:4;margin-top:auto}
 .call-overlay.minimised .call-self-video{width:52px;height:72px;top:8px;right:8px}
+img{max-width:100%}
+.avatar-wrap,.avatar{flex:none}
+.card{contain:layout style}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .call-status{font-size:17px;font-weight:700;margin-top:18px;color:#f1edff;min-height:26px;font-variant-numeric:tabular-nums}
 .call-note{color:#b9aede;font-size:13.5px;line-height:1.5;max-width:36ch;margin:10px auto 0}
 .call-controls{display:flex;justify-content:center;align-items:flex-start;gap:clamp(18px,7vw,34px);width:100%;max-width:440px}
@@ -790,7 +794,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.4.2-call-ring-v4";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.0-v10-stable";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -900,6 +904,15 @@ function notificationDiagnosticHTML(){
   '</div>';
 }
 window.addEventListener("sanewise-notification-permission",function(){render(true)});
+/* Stability: lazy-load images so feeds do not jump or stall on low data. */
+try{
+ var imgObserver=new MutationObserver(function(){
+  document.querySelectorAll("img:not([loading])").forEach(function(img){
+   img.loading="lazy";img.decoding="async";
+  });
+ });
+ imgObserver.observe(document.documentElement,{childList:true,subtree:true});
+}catch(e){}
 function isAppInstalled(){
  if(inSanewiseApp())return true;
  if(isStandaloneApp())return true;
@@ -1895,7 +1908,7 @@ function apkDownloadHTML(){
  var ios='<button class="btn btn-soft" data-action="install-app">Add to Home Screen (iPhone)</button>';
  return '<section class="card card-pad" aria-label="Download Sanewise Android app">'+
   '<h3 style="margin:0 0 4px">Sanewise Android App</h3>'+
-  '<p style="color:var(--muted);margin:0 0 12px">Version 4.0.0 · about 82 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
+  '<p style="color:var(--muted);margin:0 0 12px">Version 10.0.0 · about 82 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
   '<div style="display:flex;gap:9px;flex-wrap:wrap">'+(iphone?ios+dl:dl+ios)+'</div>'+
   (iphone?'<p style="color:var(--muted);margin:10px 0 0;font-size:14px"><b>iPhone:</b> open Sanewise in Safari, tap Share, then Add to Home Screen. The APK link above is for sharing with Android users.</p>':steps)+
   '<p style="color:var(--muted);margin:10px 0 0;font-size:13px;word-break:break-all">'+APK_URL+'</p></section>';
@@ -2618,7 +2631,7 @@ function helpHTML(m){
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Everything here is real</h3><p style="margin:0;color:var(--muted)">There are no sample posts, sample people or demo accounts on Sanewise. Posts, likes, comments, stories (visible for 24 hours), groups, friends, messages, voice notes and voice calls are all live. If a page looks empty, it is truly empty — be the first to post, create the first group, or invite your people. Only small device preferences (dark mode, saved posts, hidden posts and your blocked list) stay on this phone.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Privacy & security</h3><p style="margin:0 0 13px;color:var(--muted)">Private messages can only be read by you and the person you are chatting with. Other people never see your email address, and private accounts and private groups hide content from people who are not approved.</p><button class="btn btn-soft" data-action="nav" data-view="privacy">Privacy & security</button></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The official Sanewise page</h3><p style="margin:0 0 13px;color:var(--muted)">The official page is named <b>Sanewise</b> (@sanewise) and carries a <b>pink verification tick</b>. It is managed by Solomon Azubuike, visible to signed-in members, and contains guides on how to use Sanewise and how to invite your people.</p><button class="btn btn-soft" data-action="nav" data-view="page">Open the official page</button></section>'+
-  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 4.0.0, about 82 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
+  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 10.0.0, about 82 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Private calls and public Live</h3><p style="margin:0;color:var(--muted)"><b>Private video calls</b> live inside your chats and groups only — they are not public and do not appear in Watch. <b>Go Live</b> is the public feature: anyone with your live link can watch, comment and react.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Email verification and installing</h3><p style="margin:0;color:var(--muted)">New accounts verify their email before logging in. If the email does not arrive, check Spam or Promotions, then use <b>Resend verification email</b>. Phone verification is coming soon and needs an SMS provider. To install Sanewise, use the install prompt or Settings — once installed on a device, the prompt will not appear there again.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The Sane family</h3><p style="margin:0 0 13px;color:var(--muted)">Sanewise and GbeseBook are live today under Sane. More apps are coming — we\'re not competing with anybody, we\'re just starting.</p><button class="btn btn-soft" data-action="nav" data-view="apps">See Sane apps</button></section>'+
