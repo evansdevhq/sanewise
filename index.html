@@ -188,6 +188,8 @@ h1,h2,h3{letter-spacing:-.018em}
 .tool-btn .c-brand{color:var(--brand)}.tool-btn .c-amber{color:#f59e0b}.tool-btn .c-blue{color:#2f7de1}.tool-btn .c-pink{color:#e5488c}
 .composer-preview{margin-top:12px;border-radius:13px;overflow:hidden;position:relative}
 .composer-preview img{width:100%;max-height:320px;object-fit:cover}
+.composer-preview video{width:100%;max-height:360px;background:#0d0b1e;display:block}
+.post-media video{width:100%;max-height:560px;background:#0d0b1e;display:block}
 .composer-preview button{position:absolute;top:9px;right:9px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center}
 .post{overflow:hidden}
 .post-head{display:flex;align-items:center;gap:11px;padding:14px 16px 10px}
@@ -646,6 +648,7 @@ img{max-width:100%}
 <audio id="call-remote-audio" autoplay playsinline hidden></audio>
 <div class="toast-root" id="toast-root"></div>
 <input type="file" id="file-input" accept="image/*" hidden>
+<input type="file" id="video-input" accept="video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.webm,.mov,.m4v" hidden>
 <script>
 "use strict";
 /* ================= Sanewise — by Sane ================= */
@@ -794,7 +797,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.1-fast";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.2-video-posts";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1116,6 +1119,17 @@ function safeAudioUrl(v){
  if(/^data:audio\/(webm|ogg|mp4|mpeg|wav|x-m4a|aac);base64,[a-z0-9+/=]+$/i.test(v))return v;
  try{var u=new URL(v);if(u.protocol==="https:")return u.href}catch(e){}
  return "";
+}
+function safeVideoUrl(v){
+ if(!v)return "";
+ v=String(v).trim();
+ try{var u=new URL(v);if(u.protocol==="https:")return u.href}catch(e){}
+ return "";
+}
+function parseVideoMarker(content){
+ var m=/\n\n\[video:(https:\/\/[^\]]+)\](\n\n\(edited\))?$/.exec(content||"");
+ if(!m)return {content:content||"",video:""};
+ return {content:content.slice(0,m.index),video:safeVideoUrl(m[1])};
 }
 function fmtDur(sec){
  sec=Math.max(0,Math.round(sec||0));
@@ -1781,8 +1795,10 @@ function composerHTML(m,groupId){
  return '<section class="card card-pad">'+(asPage?'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:800;font-size:14px">'+pageMarkHTML(26)+'Posting as Sanewise '+verifiedTick("pink",16,"Official Sanewise Page")+'<span class="official-chip">Page</span></div>':"")+'<div class="composer-top">'+(asPage?pageMarkHTML(44):avatar(m,44))+
   '<textarea id="composer-text" rows="1" placeholder="'+esc(ph)+'" aria-label="Create post"></textarea></div>'+
   (!groupId&&ui.composerPhoto?'<div class="composer-preview"><img loading="lazy" decoding="async" src="'+esc(safeImgUrl(ui.composerPhoto))+'" alt="Photo to post"><span class="photo-meta">Photo ready · '+kb+' KB</span><button data-action="remove-composer-photo" aria-label="Remove photo">'+icon("x",17)+"</button></div>":"")+
+  (!groupId&&composerVideo?'<div class="composer-preview"><video controls muted playsinline preload="metadata" src="'+esc(composerVideo.url)+'"'+(composerVideo.poster?' poster="'+esc(composerVideo.poster)+'"':"")+'></video><span class="photo-meta">Video ready · '+fmtDur(composerVideo.duration)+' · '+composerVideo.mb+' MB</span><button data-action="remove-composer-video" aria-label="Remove video">'+icon("x",17)+"</button></div>":"")+
   '<div class="composer-tools">'+
-  (groupId?"":'<button class="tool-btn" data-action="composer-photo"><span class="c-brand">'+icon("image",20)+"</span>"+(ui.composerPhoto?"Change photo":"Photo")+"</button>")+
+  (groupId?"":'<button class="tool-btn" data-action="composer-photo"><span class="c-brand">'+icon("image",20)+"</span>"+(ui.composerPhoto?"Change photo":"Photo")+"</button>"+
+  '<button class="tool-btn" data-action="composer-video"><span class="c-pink">'+icon("video",20)+"</span>"+(composerVideo?"Change video":"Video")+"</button>")+
   '<button class="btn btn-primary btn-sm" id="post-btn" style="width:auto;margin-left:auto" data-action="create-post" data-group="'+(groupId||"")+'" disabled>Post</button></div></section>';
 }
 function postHTML(m,p){
@@ -1792,8 +1808,10 @@ function postHTML(m,p){
  var open=ui.commentsOpen[p.id];
  var media="";
  var postPhoto=safeImgUrl(p.photo);
- if(postPhoto)media='<div class="post-media"><img loading="lazy" decoding="async" src="'+esc(postPhoto)+'" alt="Post photo"></div>';
- var text=p.text?'<div class="post-text'+(p.text.length<70&&!postPhoto&&!p.sharedFromId?" big":"")+'">'+plainText(p.text)+"</div>":"";
+ var postVideo=safeVideoUrl(p.video);
+ if(postVideo)media='<div class="post-media"><video controls playsinline preload="none"'+(postPhoto?' poster="'+esc(postPhoto)+'"':"")+' src="'+esc(postVideo)+'"></video></div>';
+ else if(postPhoto)media='<div class="post-media"><img loading="lazy" decoding="async" src="'+esc(postPhoto)+'" alt="Post photo"></div>';
+ var text=p.text?'<div class="post-text'+(p.text.length<70&&!postPhoto&&!postVideo&&!p.sharedFromId?" big":"")+'">'+plainText(p.text)+"</div>":"";
  var sharedBox="";
  if(p.sharedFromId){
   var origAuthor=DB.users.find(function(u){return u.username===p.sharedFromUsername});
@@ -1802,7 +1820,7 @@ function postHTML(m,p){
    " (@"+esc(p.sharedFromUsername)+")"+(origAuthor?founderBadge(origAuthor):"")+"</div>"+
    ((origAuthor&&origAuthor.isPrivate&&origAuthor.id!==m.id&&!isFriend(m.id,origAuthor.id))
      ?'<div class="s-text" style="color:var(--muted)">'+icon("lock",14)+' Private post — only friends of '+esc(p.sharedFromName)+' can see it.</div>'
-     :(p.sharedText?'<div class="s-text">'+plainText(p.sharedText)+"</div>":'<div class="s-text" style="color:var(--muted)">Shared a photo</div>'))+"</div>";
+     :(p.sharedText?'<div class="s-text">'+plainText(p.sharedText)+"</div>":'<div class="s-text" style="color:var(--muted)">'+(p.video?"Shared a video":"Shared a photo")+"</div>"))+"</div>";
  }
  var isGroup=!!p.groupId;
  var shares=shareCount(p.sharedFromId||p.id);
@@ -2310,7 +2328,7 @@ function sortedPagePosts(pg){
  var posts=pagePostsOf(pg.id).slice();
  (DB.posts||[]).filter(function(p){return p.pageId===pg.id}).forEach(function(p){
   if(!posts.some(function(pp){return pp.feedPostId===p.id||pp.content===p.text&&Math.abs(pp.ts-p.ts)<120000}))
-   posts.push({id:"feed-"+p.id,feedPostId:p.id,pageId:pg.id,authorId:p.authorId,authorName:"Sanewise",content:p.text,photo:p.photo||"",ts:p.ts});
+   posts.push({id:"feed-"+p.id,feedPostId:p.id,pageId:pg.id,authorId:p.authorId,authorName:"Sanewise",content:p.text,photo:p.photo||"",video:p.video||"",ts:p.ts});
  });
  var pinned=posts.filter(function(pp){return /^welcome to sanewise/i.test(pp.content||"")});
  var rest=posts.filter(function(pp){return pinned.indexOf(pp)<0})
@@ -2360,7 +2378,7 @@ function pagePostHTML(m,pg,pp,pinned){
   '<div class="sub"><span>'+timeAgo(pp.ts)+'</span><span>·</span><span>@'+esc(pg.username)+'</span>'+
   (pinned?'<span>·</span><span class="pin-chip">'+icon("pin",13)+'Pinned</span>':"")+'</div></div>'+
   '<span class="official-chip">Official</span></div>'+
-  (photo?'<div class="post-media"><img src="'+esc(photo)+'" alt="Official Sanewise page photo" loading="lazy"></div>':pagePostVisualHTML(pp))+
+  (safeVideoUrl(pp.video)?'<div class="post-media"><video controls playsinline preload="none"'+(photo?' poster="'+esc(photo)+'"':"")+' src="'+esc(safeVideoUrl(pp.video))+'"></video></div>':photo?'<div class="post-media"><img src="'+esc(photo)+'" alt="Official Sanewise page photo" loading="lazy"></div>':pagePostVisualHTML(pp))+
   (pp.content?'<div class="post-text" style="padding-top:12px">'+linkifySafe(pp.content)+'</div>':"")+
   (canManage?'<div class="manage-actions"><button class="btn btn-grey btn-sm" data-action="edit-page-post" data-id="'+pp.id+'">'+icon("edit",15)+'Edit</button>'+
    '<button class="btn btn-danger btn-sm" data-action="delete-page-post" data-id="'+pp.id+'">'+icon("trash",15)+'Delete</button></div>':"")+
@@ -2773,15 +2791,15 @@ function groupInfoModal(gid){
  );
 }
 function shareSource(p){
- if(p.sharedFromId)return {id:p.sharedFromId,name:p.sharedFromName,username:p.sharedFromUsername,text:p.sharedText||"",photo:p.photo||""};
+ if(p.sharedFromId)return {id:p.sharedFromId,name:p.sharedFromName,username:p.sharedFromUsername,text:p.sharedText||"",photo:p.photo||"",video:p.video||""};
  var a=userById(p.authorId);
- return {id:p.id,name:a?a.name:(p.authorName||"Sanewise member"),username:a?a.username:"member",text:p.text||"",photo:p.photo||""};
+ return {id:p.id,name:a?a.name:(p.authorName||"Sanewise member"),username:a?a.username:"member",text:p.text||"",photo:p.photo||"",video:p.video||""};
 }
 function sharePostModal(p){
  var src=shareSource(p);
  openModal(modalHead("Share to your timeline","Your friends will see the original post with "+esc(src.name)+"'s name on it.")+
  '<div class="shared-box" style="margin:0 0 14px"><div class="s-from">'+icon("share",14)+'Originally by '+esc(src.name)+' (@'+esc(src.username)+')</div>'+
- (src.text?'<div class="s-text">'+plainText(src.text)+'</div>':'<div class="s-text" style="color:var(--muted)">Shared a photo</div>')+
+ (src.text?'<div class="s-text">'+plainText(src.text)+'</div>':'<div class="s-text" style="color:var(--muted)">'+(src.video?"Shared a video":"Shared a photo")+"</div>")+
  (safeImgUrl(src.photo)?'<img loading="lazy" decoding="async" src="'+esc(safeImgUrl(src.photo))+'" alt="Shared photo" style="border-radius:10px;margin-top:10px;max-height:220px;width:100%;object-fit:cover">':'')+'</div>'+
  '<form id="share-form"><div class="field"><label>Say something (optional)</label><textarea name="comment" rows="2" placeholder="Why are you sharing this?"></textarea></div>'+
  '<button class="btn btn-primary" type="submit" id="share-submit">'+icon("share",17)+'Share now</button></form>');
@@ -2941,6 +2959,36 @@ function openStoryModal(m){
 }
 /* ---------- Image handling ---------- */
 var fileTarget=null;
+var composerVideo=null;
+var VIDEO_MAX_BYTES=50*1024*1024, VIDEO_MAX_SECONDS=600;
+function clearComposerVideo(){if(composerVideo&&composerVideo.url)try{URL.revokeObjectURL(composerVideo.url)}catch(e){}composerVideo=null}
+function pickVideo(){var inp=document.getElementById("video-input");if(inp){inp.value="";inp.click()}}
+function uploadComposerVideo(m,onProgress){
+ return new Promise(function(resolve,reject){
+  if(!composerVideo){resolve("");return}
+  sb.auth.getSession().then(function(res){
+   var session=res&&res.data&&res.data.session;
+   if(!session){reject(new Error("Please sign in again before posting your video."));return}
+   var ext=(composerVideo.file.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
+   var path=m.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,10)+"."+ext;
+   var xhr=new XMLHttpRequest();
+   xhr.open("POST",SB_URL+"/storage/v1/object/post-videos/"+path);
+   xhr.setRequestHeader("apikey",SB_KEY);
+   xhr.setRequestHeader("Authorization","Bearer "+session.access_token);
+   xhr.setRequestHeader("Content-Type",composerVideo.file.type||"video/mp4");
+   xhr.setRequestHeader("x-upsert","false");
+   xhr.upload.onprogress=function(e){if(e.lengthComputable&&onProgress)onProgress(Math.round(e.loaded/e.total*100))};
+   xhr.onload=function(){
+    if(xhr.status>=200&&xhr.status<300)resolve(SB_URL+"/storage/v1/object/public/post-videos/"+path);
+    else if(xhr.status===404||/bucket/i.test(xhr.responseText||""))reject(new Error("Video storage is not ready yet. Please try again shortly."));
+    else if(xhr.status===413)reject(new Error("This video is too large. Please choose a video under 50 MB, or trim and compress it first."));
+    else reject(new Error("Video upload failed. Please check your connection and try again."));
+   };
+   xhr.onerror=function(){reject(new Error("Video upload failed. Please check your connection and try again."))};
+   xhr.send(composerVideo.file);
+  }).catch(function(){reject(new Error("Please sign in again before posting your video."))});
+ });
+}
 function pickImage(target){fileTarget=target;var inp=document.getElementById("file-input");inp.value="";inp.click()}
 function processImage(file,cb,opts){
  opts=opts||{};
@@ -2983,7 +3031,7 @@ document.getElementById("file-input").addEventListener("change",function(e){
   :target==="composer"||target==="editPost"||target==="pagePost"||target==="editPagePost"?{maxW:1280,maxH:1280,quality:0.82,maxBytes:420000}
   :{maxW:900,maxH:900,quality:0.82,maxBytes:350000};
  processImage(file,function(data){
-  if(target==="composer"){ui.composerPhoto=data;preserveComposer();render(true);restoreComposer();var t=document.getElementById("composer-text");if(t)t.focus()}
+  if(target==="composer"){clearComposerVideo();ui.composerPhoto=data;preserveComposer();render(true);restoreComposer();var t=document.getElementById("composer-text");if(t)t.focus()}
   else if(target==="avatar"){ui.editAvatar=data;editProfileModal(m);toast("Photo ready — tap Save changes")}
   else if(target==="cover"){ui.editCover=data;editProfileModal(m);toast("Cover ready — tap Save changes")}
   else if(target==="editPost"){
@@ -3013,7 +3061,42 @@ document.getElementById("file-input").addEventListener("change",function(e){
   }
  },opts);
 });
-function syncPostBtn(){var t=document.getElementById("composer-text"),b=document.getElementById("post-btn");if(t&&b)b.disabled=b.getAttribute("data-group")?!t.value.trim():!(t.value.trim()||ui.composerPhoto)}
+document.getElementById("video-input").addEventListener("change",function(e){
+ var file=e.target.files[0];if(!file)return;
+ var okType=/^video\/(mp4|webm|quicktime|x-m4v)$/i.test(file.type)||/\.(mp4|webm|mov|m4v)$/i.test(file.name);
+ if(!okType){toast("Please choose an MP4, WebM or MOV video.");return}
+ if(file.size>VIDEO_MAX_BYTES){toast("This video is over 50 MB. Please trim it or compress it, then try again.");return}
+ var url=URL.createObjectURL(file);
+ var probe=document.createElement("video");
+ probe.preload="metadata";probe.muted=true;probe.playsInline=true;
+ probe.onloadedmetadata=function(){
+  var dur=probe.duration||0;
+  if(dur>VIDEO_MAX_SECONDS){URL.revokeObjectURL(url);toast("This video is over 10 minutes. Please trim it to 10 minutes or less.");return}
+  function finish(poster){
+   clearComposerVideo();ui.composerPhoto="";
+   composerVideo={file:file,url:url,poster:poster||"",duration:dur,mb:Math.max(0.1,Math.round(file.size/104857.6)/10)};
+   preserveComposer();render(true);restoreComposer();
+   toast("Video ready — add a caption and tap Post.");
+  }
+  try{
+   probe.currentTime=Math.min(1,Math.max(0,dur/10));
+   probe.onseeked=function(){
+    try{
+     var c=document.createElement("canvas");
+     var scale=Math.min(1,720/(probe.videoWidth||720));
+     c.width=Math.max(1,Math.round((probe.videoWidth||720)*scale));
+     c.height=Math.max(1,Math.round((probe.videoHeight||405)*scale));
+     c.getContext("2d").drawImage(probe,0,0,c.width,c.height);
+     finish(c.toDataURL("image/jpeg",0.72));
+    }catch(err){finish("")}
+   };
+   setTimeout(function(){if(!composerVideo||composerVideo.url!==url)finish("")},2500);
+  }catch(err){finish("")}
+ };
+ probe.onerror=function(){URL.revokeObjectURL(url);toast("That video could not be read. Please try an MP4 video.")};
+ probe.src=url;
+});
+function syncPostBtn(){var t=document.getElementById("composer-text"),b=document.getElementById("post-btn");if(t&&b)b.disabled=b.getAttribute("data-group")?!t.value.trim():!(t.value.trim()||ui.composerPhoto||composerVideo)}
 
 
 /* ---------- Sanewise server (Supabase) ---------- */
@@ -3041,9 +3124,10 @@ function mapPage(row){
   ts:row.created_at?new Date(row.created_at).getTime():Date.now()};
 }
 function mapPagePost(row){
+ var vm=parseVideoMarker(row.content||"");
  return {id:row.id,pageId:row.page_id,authorId:row.author_id||"",
-  authorName:row.author_name||"",content:row.content||"",
-  photo:safeImgUrl(row.image_url)||"",
+  authorName:row.author_name||"",content:vm.content==="Shared a video"?"":vm.content,
+  photo:safeImgUrl(row.image_url)||"",video:safeVideoUrl(row.video_url)||vm.video,
   ts:row.created_at?new Date(row.created_at).getTime():Date.now()};
 }
 function ensureStub(id,name){
@@ -3147,7 +3231,10 @@ function applyServerData(d){
   if(pm){pageId=pageId||pm[1];content=content.slice(0,pm.index)}
   var edited=/\n\n\(edited\)$/.test(content);
   if(edited)content=content.replace(/\n\n\(edited\)$/,"");
+  var vm=parseVideoMarker(content);content=vm.content;
+  var rowVideo=safeVideoUrl(row.video_url)||vm.video;
   if(row.image_url&&content==="Shared a photo")content="";
+  if(rowVideo&&content==="Shared a video")content="";
   ensureStub(row.author_id,row.author_name);
   var share=groupId?null:parseShare(content);
   return {id:row.id,authorId:row.author_id,authorName:row.author_name||"",pageId:pageId,
@@ -3156,7 +3243,7 @@ function applyServerData(d){
    sharedFromUsername:share?share.username:"",sharedText:share?share.text:"",
    ts:row.created_at?new Date(row.created_at).getTime():Date.now(),
    likes:groupId?[]:(likesByPost[row.id]||[]),pageLikes:groupId?[]:(pageLikesByPost[row.id]||[]),comments:groupId?[]:(commentsByPost[row.id]||[]),
-   groupId:groupId||null,photo:groupId?"":safeImgUrl(row.image_url),server:true};
+   groupId:groupId||null,photo:groupId?"":safeImgUrl(row.image_url),video:groupId?"":rowVideo,server:true};
  }
  if(posts){
   DB.posts=posts.map(function(row){return parsePostRow(row,null)})
@@ -4629,31 +4716,47 @@ document.addEventListener("click",async function(e){
   case "create-group":createGroupModal();break;
   case "composer-photo":preserveComposer();pickImage("composer");break;
   case "remove-composer-photo":ui.composerPhoto="";preserveComposer();render(true);restoreComposer();break;
+  case "composer-video":preserveComposer();pickVideo();break;
+  case "remove-composer-video":clearComposerVideo();preserveComposer();render(true);restoreComposer();break;
   case "create-post":{
    var t=document.getElementById("composer-text");var text=t?t.value.trim():"";
    var gid=el.getAttribute("data-group")||null;
-   if(gid? !text : (!text&&!ui.composerPhoto))break;
+   if(gid? !text : (!text&&!ui.composerPhoto&&!composerVideo))break;
    if(!requireServer())break;
    if(ui.posting)break;ui.posting=true;
    var postBtn=document.getElementById("post-btn");if(postBtn){postBtn.disabled=true;postBtn.textContent="Posting…"}
    var asPagePost2=!gid&&actingAsPage(m),pgPost=officialPage();
+   var videoUrl="",posterUrl=ui.composerPhoto||null;
+   if(!gid&&composerVideo){
+    posterUrl=composerVideo.poster||null;
+    try{
+     videoUrl=await uploadComposerVideo(m,function(pct){if(postBtn)postBtn.textContent="Uploading video "+pct+"%"});
+    }catch(upErr){
+     ui.posting=false;toast(upErr.message);
+     if(postBtn){postBtn.disabled=false;postBtn.textContent="Post"}
+     break;
+    }
+    if(postBtn)postBtn.textContent="Posting…";
+   }
+   var mediaContent=text||(videoUrl?"Shared a video":"Shared a photo");
+   var videoMarker=videoUrl?"\n\n[video:"+videoUrl+"]":"";
    var insP;
    if(gid){
     insP=await sb.from("group_posts").insert({group_id:gid,author_id:m.id,author_name:m.name,content:text}).select("*").maybeSingle();
    }else if(asPagePost2&&pgPost){
-    insP=await sb.from("posts").insert({author_id:m.id,author_name:"Sanewise",page_id:pgPost.id,content:text||"Shared a photo",image_url:ui.composerPhoto||null}).select("*").maybeSingle();
+    insP=await sb.from("posts").insert({author_id:m.id,author_name:"Sanewise",page_id:pgPost.id,content:mediaContent+videoMarker,image_url:posterUrl}).select("*").maybeSingle();
     if(insP.error&&/page_id|column|schema/i.test(insP.error.message))
-     insP=await sb.from("posts").insert({author_id:m.id,author_name:"Sanewise",content:(text||"Shared a photo")+"\n\n[page:"+pgPost.id+"]",image_url:ui.composerPhoto||null}).select("*").maybeSingle();
+     insP=await sb.from("posts").insert({author_id:m.id,author_name:"Sanewise",content:mediaContent+videoMarker+"\n\n[page:"+pgPost.id+"]",image_url:posterUrl}).select("*").maybeSingle();
     if(!insP.error){
-     var mirror=await sb.from("page_posts").insert({page_id:pgPost.id,author_id:m.id,author_name:"Sanewise",content:text||"Shared a photo",image_url:ui.composerPhoto||null});
+     var mirror=await sb.from("page_posts").insert({page_id:pgPost.id,author_id:m.id,author_name:"Sanewise",content:mediaContent+videoMarker,image_url:posterUrl});
      if(mirror.error)console.warn("Page post mirror:",mirror.error.message);
     }
    }else{
-    insP=await sb.from("posts").insert({author_id:m.id,author_name:m.name,content:text||"Shared a photo",image_url:ui.composerPhoto||null}).select("*").maybeSingle();
+    insP=await sb.from("posts").insert({author_id:m.id,author_name:m.name,content:mediaContent+videoMarker,image_url:posterUrl}).select("*").maybeSingle();
    }
    ui.posting=false;
    if(insP.error){toast("Post not sent: "+insP.error.message);if(postBtn){postBtn.disabled=false;postBtn.textContent="Post"}break}
-   ui.composerPhoto="";ui.composerDraft="";
+   ui.composerPhoto="";clearComposerVideo();ui.composerDraft="";
    await loadServerData();render(true);toast(gid?"Posted to the group — live for every member":actingAsPage(m)?"Posted as Sanewise Page — live in the feed and on the Page":"Your post is live for everyone");
    break}
   case "like-post":{
@@ -5600,7 +5703,7 @@ document.addEventListener("submit",async function(e){
    (src.text?"\n"+src.text:"");
   var shareBtn=document.getElementById("share-submit");
   if(shareBtn){shareBtn.disabled=true;shareBtn.textContent="Sharing…"}
-  var insShare=await sb.from("posts").insert({author_id:m.id,author_name:m.name,content:shareContent,image_url:src.photo||null}).select("*").maybeSingle();
+  var insShare=await sb.from("posts").insert({author_id:m.id,author_name:m.name,content:shareContent+(src.video?"\n\n[video:"+src.video+"]":""),image_url:src.photo||null}).select("*").maybeSingle();
   if(insShare.error){toast("Share failed: "+insShare.error.message);if(shareBtn){shareBtn.disabled=false;shareBtn.textContent="Share now"}return}
   ui.sharePostId=null;
   await loadServerData();closeModal();go("home");
@@ -5611,10 +5714,11 @@ document.addEventListener("submit",async function(e){
   if(!epf||epf.authorId!==m.id){closeModal();return}
   if(!requireServer())return;
   var editText=String(fd.get("text")||"").trim();
-  if(!epf.sharedFromId&&!editText&&!ui.editPostPhoto){toast("Write something or add a photo");return}
+  if(!epf.sharedFromId&&!editText&&!ui.editPostPhoto&&!epf.video){toast("Write something or add a photo or video");return}
   var newContent=epf.sharedFromId
    ? (editText?editText+"\n\n":"")+"— Shared from "+epf.sharedFromName+" (@"+epf.sharedFromUsername+") · Sanewise share "+epf.sharedFromId+(epf.sharedText?"\n"+epf.sharedText:"")
    : editText;
+  if(epf.video)newContent+="\n\n[video:"+epf.video+"]";
   newContent+="\n\n(edited)";
   var editPayload={content:newContent};
   if(!epf.groupId)editPayload.image_url=ui.editPostPhoto||null;
@@ -6111,9 +6215,9 @@ function communitiesHTML(m){
  '<section class="card" style="overflow:hidden;margin-top:16px">'+row("bell","Pinned announcements","Important notices stay above chat noise.","go-groups")+row("calendar","Events and attendance","Services, classes, meetings and attendance entries.","go-events")+row("edit","Polls, files and assignments","Ask the community, share files and set class work.","go-groups")+row("shield","Admin tools","Roles, member approval, announcement-only posting and reports.","go-groups")+'</section>';
 }
 function watchHTML(m){
- var media=DB.posts.filter(function(p){return !p.groupId&&visiblePost(m,p)&&safeImgUrl(p.photo)}).sort(function(a,b){return b.ts-a.ts});
+ var media=DB.posts.filter(function(p){return !p.groupId&&visiblePost(m,p)&&(safeVideoUrl(p.video)||safeImgUrl(p.photo))}).sort(function(a,b){return b.ts-a.ts});
  return head("Watch","Video, reels and live teaching from real people.",'<button class="btn btn-primary btn-sm live" style="width:auto;background:#dc2626" data-act27="go-live">Go live</button>')+
- (media.length?media.map(function(p){var a=userById(p.authorId);return '<section class="s27-reel"><img loading="'+(getMine(m).lowData?"lazy":"eager")+'" src="'+esc27(safeImgUrl(p.photo))+'" alt="Post by '+esc27(a?a.name:p.authorName||"Sanewise member")+'"><div class="cap"><b>'+esc27(a?a.name:p.authorName||"Sanewise member")+'</b><p style="margin:5px 0">'+esc27(p.text||"")+'</p><small>'+timeAgo(p.ts)+' ago</small></div></section>'}).join("")
+ (media.length?media.map(function(p){var a=userById(p.authorId);return '<section class="s27-reel">'+(safeVideoUrl(p.video)?'<video controls playsinline preload="none" style="width:100%;max-height:520px;background:#0d0b1e"'+(safeImgUrl(p.photo)?' poster="'+esc27(safeImgUrl(p.photo))+'"':"")+' src="'+esc27(safeVideoUrl(p.video))+'"></video>':'<img loading="'+(getMine(m).lowData?"lazy":"eager")+'" src="'+esc27(safeImgUrl(p.photo))+'" alt="Post by '+esc27(a?a.name:p.authorName||"Sanewise member")+'">')+'<div class="cap"><b>'+esc27(a?a.name:p.authorName||"Sanewise member")+'</b><p style="margin:5px 0">'+esc27(p.text||"")+'</p><small>'+timeAgo(p.ts)+' ago</small></div></section>'}).join("")
  :empty("play","No video posts yet","When members share video and photo posts, they will appear here. You can start a live teaching session now.",btn("Go live","go-live",null,"btn-primary")));
 }
 function memoriesHTML(m){
