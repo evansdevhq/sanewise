@@ -1,7 +1,7 @@
 {
-  "webVersion": "2027.5.11-click-fix",
+  "webVersion": "2027.5.12-composer-clear",
   "androidVersion": "10.2.0",
   "androidVersionCode": 12,
   "apkUrl": "https://evansdevhq.github.io/sanewise/Sanewise.apk",
-  "notes": "Stable inbox, fast buttons, in-app Update now, loudspeaker, voice/video switch, pause video, add participant, feed algorithm, share sheet for WhatsApp/Facebook/TikTok/YouTube/X/Telegram/Instagram/Email/SMS, Sanewise link previews, private admin status, duplicate-name identity verification with AI admin assistant. Polished heads-up notification popups with Reply, missed-call Call back, bigger Answer/Decline. Realtime typing and recording indicators with privacy toggle."
+  "notes": "Chat composer clears immediately after sending (direct and group); failed messages return to the box. Stable inbox, fast buttons, in-app Update now, loudspeaker, voice/video switch, pause video, add participant, feed algorithm, share sheet for WhatsApp/Facebook/TikTok/YouTube/X/Telegram/Instagram/Email/SMS, Sanewise link previews, private admin status, duplicate-name identity verification with AI admin assistant. Polished heads-up notification popups with Reply, missed-call Call back, bigger Answer/Decline. Realtime typing and recording indicators with privacy toggle."
 }

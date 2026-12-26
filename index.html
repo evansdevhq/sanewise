@@ -865,7 +865,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.11-click-fix";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.12-composer-clear";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -5692,7 +5692,7 @@ document.addEventListener("click",async function(e){
   case "group-info":ui.groupAddQ="";groupInfoModal(id);break;
   case "close-thread":ui.chatWith=null;ui.chatGroupId=null;ui.replyTo=null;ui.msgMenu=null;if(ui.voiceState!=="idle")cancelVoiceNote();render();break;
   case "toggle-emoji":ui.emojiOpen=!ui.emojiOpen;preserveChat();render(true);restoreChat();break;
-  case "pick-emoji":{var ct2=document.getElementById("chat-text");if(ct2){ct2.value+=el.getAttribute("data-e");ct2.focus()}break}
+  case "pick-emoji":{var ct2=document.getElementById("chat-text");if(ct2){ct2.value+=el.getAttribute("data-e");ui.chatDraft=ct2.value;autoGrow(ct2);ct2.focus()}break}
   case "chat-photo":pickImage("chat");break;
   case "send-msg":sendMessage(m);break;
   case "mark-all-read":{
@@ -6328,6 +6328,16 @@ function preserveComposer(){var t=document.getElementById("composer-text");ui.co
 function restoreComposer(){var t=document.getElementById("composer-text");if(t){t.value=ui.composerDraft||"";autoGrow(t)}syncPostBtn()}
 function preserveChat(){var t=document.getElementById("chat-text");ui.chatDraft=t?t.value:""}
 function restoreChat(){var t=document.getElementById("chat-text");if(t){t.value=ui.chatDraft||"";autoGrow(t)}}
+function restoreFailedChatDraft(text){
+ /* Put a failed message back in the box (ahead of anything typed since),
+    in both the DOM and ui.chatDraft, so render()'s draft preservation
+    reads the restored text instead of overwriting it with "". */
+ var ct=document.getElementById("chat-text");
+ var cur=ct?ct.value:"";
+ var val=cur&&cur!==text?text+"\n"+cur:text;
+ ui.chatDraft=val;
+ if(ct){ct.value=val;autoGrow(ct)}
+}
 function autoGrow(t){t.style.height="auto";t.style.height=Math.min(t.scrollHeight,160)+"px"}
 async function sendMessage(m){
  var t=document.getElementById("chat-text");if(!t||(!ui.chatWith&&!ui.chatGroupId))return;
@@ -6336,12 +6346,16 @@ async function sendMessage(m){
  var reply=ui.replyTo;
  var bodyText=reply?"[reply] "+reply.name+": "+reply.snippet.replace(/\n/g," ")+"\n"+text:text;
  /* Optimistic: show the message instantly, clear the box, scroll down.
-    If the server refuses, remove it and restore the draft. */
+    If the server refuses, remove it and restore the draft.
+    Clear the DOM textarea itself, not only ui.chatDraft: render()
+    preserves the draft by reading the live textarea, so leaving "Hi"
+    in the box resurrects it as the draft after every send. */
  ui.sendingMsg=true;ui.emojiOpen=false;ui.chatDraft="";ui.replyTo=null;ui.msgMenu=null;ui.scrollThreadBottom=true;
+ t.value="";autoGrow(t);sendTyping("idle");
  var tempId=uid("tmp");
  if(ui.chatGroupId){
   var g=groupById(ui.chatGroupId);
-  if(!g||!isGroupMember(g,m.id)){ui.sendingMsg=false;ui.chatDraft=text;toast("Only members can send messages in this group.");return}
+  if(!g||!isGroupMember(g,m.id)){ui.sendingMsg=false;restoreFailedChatDraft(text);toast("Only members can send messages in this group.");return}
   if(!DB.groupMessages[g.id])DB.groupMessages[g.id]=[];
   DB.groupMessages[g.id].push({id:tempId,groupId:g.id,from:m.id,fromName:m.name,text:text,reply:reply,pending:true,ts:Date.now()});
   render(true);
@@ -6349,14 +6363,14 @@ async function sendMessage(m){
   ui.sendingMsg=false;
   if(gIns.error){
    DB.groupMessages[g.id]=DB.groupMessages[g.id].filter(function(x){return x.id!==tempId});
-   ui.chatDraft=text;render(true);toast("Message not sent: "+gIns.error.message);return;
+   restoreFailedChatDraft(text);render(true);toast("Message not sent: "+gIns.error.message);return;
   }
   await loadServerData();preserveAndRender();
   var gct2=document.getElementById("chat-text");if(gct2&&window.innerWidth>820)gct2.focus();
   return;
  }
  var other=userById(ui.chatWith);
- if(!other){ui.sendingMsg=false;ui.chatDraft=text;toast("That person is no longer on Sanewise.");return}
+ if(!other){ui.sendingMsg=false;restoreFailedChatDraft(text);toast("That person is no longer on Sanewise.");return}
  var key=convKey(m.id,other.id);
  if(!DB.messages[key])DB.messages[key]=[];
  DB.messages[key].push({id:tempId,from:m.id,to:other.id,text:text,reply:reply,pending:true,ts:Date.now()});
@@ -6365,7 +6379,7 @@ async function sendMessage(m){
  ui.sendingMsg=false;
  if(ins.error){
   DB.messages[key]=DB.messages[key].filter(function(x){return x.id!==tempId});
-  ui.chatDraft=text;render(true);toast("Message not sent: "+ins.error.message);return;
+  restoreFailedChatDraft(text);render(true);toast("Message not sent: "+ins.error.message);return;
  }
  await loadServerData();preserveAndRender();
  var ct=document.getElementById("chat-text");if(ct&&window.innerWidth>820)ct.focus();
