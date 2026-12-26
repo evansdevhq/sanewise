@@ -782,7 +782,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.4.1-app-2-back";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.4.2-call-ring-v4";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -841,8 +841,9 @@ async function enableAppNotifications(){
  var check=function(){
   tries++;
   if(appNotificationStatus()==="granted"){
+   try{if(b.setFastAlerts)b.setFastAlerts(true)}catch(e){}
    try{b.testNotification()}catch(e){}
-   toast("App notifications are on — messages, calls, likes, comments and follows will alert you here.");
+   toast("App notifications and Fast alerts are on — calls will ring and messages will alert you here.");
    render(true);return;
   }
   if(tries<24){setTimeout(check,500);return}
@@ -860,6 +861,35 @@ function testAppNotification(){
   return;
  }
  enablePushNotifications();
+}
+function appDiagnostics(){
+ var b=androidBridge();if(!b||!b.getDiagnostics)return null;
+ try{return JSON.parse(b.getDiagnostics())}catch(e){return null}
+}
+function diagTime(ts){
+ if(!ts)return "not checked yet";
+ try{return new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})}catch(e){return "checked"}
+}
+function notificationDiagnosticHTML(){
+ var b=androidBridge();if(!b)return "";
+ var d=appDiagnostics()||{};
+ function row(label,value){return '<div class="set-row"><span class="ic">'+icon("bell",20)+'</span><span class="info"><b>'+esc(label)+'</b><small>'+esc(String(value))+'</small></span></div>'}
+ return '<div class="settings-group-title">Notification diagnostic</div>'+
+  '<div class="card" style="overflow:hidden">'+
+  row("App version",d.version||(b.getAppVersion?b.getAppVersion():""))+
+  row("Notification permission",d.notificationsEnabled?"Allowed":"Not allowed — tap App notifications above")+
+  row("Full-screen call alerts",d.fullScreenAllowed?"Allowed":"Not allowed — tap Allow full-screen calls below")+
+  row("Battery",d.batteryUnrestricted?"Unrestricted (best for ringing)":"Restricted — tap Allow unrestricted battery below")+
+  row("Fast alerts",d.fastAlerts?"On — calls check every few seconds":"Off — turn on for call ringing")+
+  row("Signed-in session saved",d.hasSession?"Yes":"No — log in once in the app")+
+  row("Last message check",diagTime(d.lastPollAt)+" · "+(d.lastPollResult||""))+
+  row("Last call check",diagTime(d.lastCallAt)+" · "+(d.lastCallResult||""))+
+  setRow("bell","Test notification","Send a test alert to this phone now","","test-notification")+
+  (b.testRing?setRow("phone","Test ring","Ring this phone like an incoming Sanewise call","","test-ring"):"")+
+  (!d.fullScreenAllowed&&b.openFullScreenSettings?setRow("phone","Allow full-screen calls","Let incoming calls show over your lock screen","","open-fullscreen-settings"):"")+
+  (!d.batteryUnrestricted&&b.openBatterySettings?setRow("bell","Allow unrestricted battery","Stop Android delaying Sanewise alerts","","open-battery-settings"):"")+
+  setRow("refresh","Refresh diagnostic","Update the checks above","","refresh-diagnostic")+
+  '</div>';
 }
 window.addEventListener("sanewise-notification-permission",function(){render(true)});
 function isAppInstalled(){
@@ -1382,6 +1412,10 @@ function applyNotificationTarget(){
  try{
   var q=new URLSearchParams(location.search);var view=q.get("view");
   if(!view){var saved=sessionStorage.getItem("sanewise_notification_target");if(saved){q=new URLSearchParams(saved);view=q.get("view")}}
+  if(q.get("incomingCall")){
+   try{sessionStorage.setItem("sanewise_answer_call",q.get("incomingCall"))}catch(e){}
+   if(typeof checkIncomingCalls==="function")setTimeout(checkIncomingCalls,300);
+  }
   if(!view||!me())return;
   sessionStorage.removeItem("sanewise_notification_target");
   if(view==="chat"&&q.get("with")){ui.chatWith=q.get("with");ui.chatGroupId=null;go("chat")}
@@ -1836,7 +1870,7 @@ function apkDownloadHTML(){
  var ios='<button class="btn btn-soft" data-action="install-app">Add to Home Screen (iPhone)</button>';
  return '<section class="card card-pad" aria-label="Download Sanewise Android app">'+
   '<h3 style="margin:0 0 4px">Sanewise Android App</h3>'+
-  '<p style="color:var(--muted);margin:0 0 12px">Version 2.0.0 · about 70 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
+  '<p style="color:var(--muted);margin:0 0 12px">Version 4.0.0 · about 82 KB · Android 7.0 and above. Direct APK install from Sanewise.</p>'+
   '<div style="display:flex;gap:9px;flex-wrap:wrap">'+(iphone?ios+dl:dl+ios)+'</div>'+
   (iphone?'<p style="color:var(--muted);margin:10px 0 0;font-size:14px"><b>iPhone:</b> open Sanewise in Safari, tap Share, then Add to Home Screen. The APK link above is for sharing with Android users.</p>':steps)+
   '<p style="color:var(--muted);margin:10px 0 0;font-size:13px;word-break:break-all">'+APK_URL+'</p></section>';
@@ -2390,6 +2424,7 @@ function settingsHTML(m){
   (androidBridge()?setRow("bell","Fast alerts (every minute)","Faster closed-app alerts. Uses a little more battery. Currently: "+(androidBridge().isFastAlerts&&androidBridge().isFastAlerts()?"on":"off"),"","toggle-fast-alerts"):"")+
   (androidBridge()?'<div class="set-row"><span class="ic">'+icon("check",20)+'</span><span class="info"><b>Sanewise app version '+(androidBridge().getAppVersion?androidBridge().getAppVersion():"")+'</b><small>You are using the installed Android app.</small></span></div>':"")+
   "</div>"+
+  notificationDiagnosticHTML()+
   '<div class="settings-group-title">Preferences</div>'+
   '<div class="card" style="overflow:hidden">'+
   '<div class="set-row"><span class="ic">'+icon("moon",20)+'</span><span class="info"><b>Dark mode</b><small>A darker theme for low light</small></span><button class="switch '+(s.dark?"on":"")+'" data-action="toggle-dark" aria-label="Toggle dark mode"></button></div>'+
@@ -2558,7 +2593,7 @@ function helpHTML(m){
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Everything here is real</h3><p style="margin:0;color:var(--muted)">There are no sample posts, sample people or demo accounts on Sanewise. Posts, likes, comments, stories (visible for 24 hours), groups, friends, messages, voice notes and voice calls are all live. If a page looks empty, it is truly empty — be the first to post, create the first group, or invite your people. Only small device preferences (dark mode, saved posts, hidden posts and your blocked list) stay on this phone.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Privacy & security</h3><p style="margin:0 0 13px;color:var(--muted)">Private messages can only be read by you and the person you are chatting with. Other people never see your email address, and private accounts and private groups hide content from people who are not approved.</p><button class="btn btn-soft" data-action="nav" data-view="privacy">Privacy & security</button></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The official Sanewise page</h3><p style="margin:0 0 13px;color:var(--muted)">The official page is named <b>Sanewise</b> (@sanewise) and carries a <b>pink verification tick</b>. It is managed by Solomon Azubuike, visible to signed-in members, and contains guides on how to use Sanewise and how to invite your people.</p><button class="btn btn-soft" data-action="nav" data-view="page">Open the official page</button></section>'+
-  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 2.0.0, about 70 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
+  '<section class="card card-pad"><h3 style="margin:0 0 8px">iPhone and Android</h3><p style="margin:0 0 10px;color:var(--muted)"><b>iPhone:</b> Sanewise works in Safari. Open Sanewise in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from your Home Screen like an app. For camera and microphone, tap <b>Allow</b> when Safari asks; if you refused before, open iPhone <b>Settings → Safari → Camera / Microphone</b> and allow Sanewise, then try again.</p><p style="margin:0 0 13px;color:var(--muted)"><b>Android:</b> download the Sanewise Android app below (version 4.0.0, about 82 KB, Android 7.0 and above), or keep using Sanewise in your browser.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="btn btn-primary" href="https://evansdevhq.github.io/sanewise/Sanewise.apk" download="Sanewise.apk" style="text-decoration:none">Download Android App</a><button class="btn btn-soft" data-action="install-app">Add Sanewise to Home Screen</button></div><ol style="margin:12px 0 0;padding-left:20px;color:var(--muted);display:grid;gap:6px"><li>Download <b>Sanewise.apk</b>.</li><li>Open the file; allow install from your browser or Files if Android asks.</li><li>Tap <b>Install</b>, then <b>Open</b> and log in once.</li></ol></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Private calls and public Live</h3><p style="margin:0;color:var(--muted)"><b>Private video calls</b> live inside your chats and groups only — they are not public and do not appear in Watch. <b>Go Live</b> is the public feature: anyone with your live link can watch, comment and react.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">Email verification and installing</h3><p style="margin:0;color:var(--muted)">New accounts verify their email before logging in. If the email does not arrive, check Spam or Promotions, then use <b>Resend verification email</b>. Phone verification is coming soon and needs an SMS provider. To install Sanewise, use the install prompt or Settings — once installed on a device, the prompt will not appear there again.</p></section>'+
   '<section class="card card-pad"><h3 style="margin:0 0 8px">The Sane family</h3><p style="margin:0 0 13px;color:var(--muted)">Sanewise and GbeseBook are live today under Sane. More apps are coming — we\'re not competing with anybody, we\'re just starting.</p><button class="btn btn-soft" data-action="nav" data-view="apps">See Sane apps</button></section>'+
@@ -4249,8 +4284,16 @@ function showIncomingCall(row){
  renderCallOverlay();
  startCallRing(true);
  startCallPolling();
- if(document.visibilityState==="hidden")
-  notifyPopup("Incoming voice call",voiceCall.peerName+" is calling you on Sanewise");
+ var answerId=null;
+ try{answerId=sessionStorage.getItem("sanewise_answer_call")}catch(e){}
+ if(answerId&&answerId===row.id){
+  try{sessionStorage.removeItem("sanewise_answer_call")}catch(e){}
+  setTimeout(function(){if(voiceCall.phase==="incoming"&&voiceCall.id===row.id)acceptVoiceCall()},350);
+ }else if(document.visibilityState==="hidden"){
+  var bridge=androidBridge();
+  if(bridge&&bridge.showIncomingCall){try{bridge.showIncomingCall(row.id,row.caller_id,voiceCall.peerName)}catch(e){}}
+  else notifyPopup("Incoming voice call",voiceCall.peerName+" is calling you on Sanewise");
+ }
  voiceCall.timeoutInt=setTimeout(async function(){
   if(voiceCall.token!==token||voiceCall.phase!=="incoming")return;
   await updateCallRow({status:"missed"},"ringing");
@@ -4993,6 +5036,10 @@ document.addEventListener("click",async function(e){
   case "update-app":{toast("Downloading the Sanewise update. Open the file and tap Install/Update.");break}
   case "enable-notifications":{await enablePushNotifications();break}
   case "test-notification":{testAppNotification();break}
+  case "test-ring":{var rb=androidBridge();if(rb&&rb.testRing){if(appNotificationStatus()!=="granted"){enableAppNotifications();break}rb.testRing();toast("Test ring started — tap Decline on the call screen to stop it.")}break}
+  case "open-fullscreen-settings":{var fb2=androidBridge();if(fb2&&fb2.openFullScreenSettings)fb2.openFullScreenSettings();break}
+  case "open-battery-settings":{var bb=androidBridge();if(bb&&bb.openBatterySettings)bb.openBatterySettings();break}
+  case "refresh-diagnostic":{syncNativeSession();setTimeout(function(){render(true)},600);break}
   case "toggle-fast-alerts":{var fb=androidBridge();if(fb&&fb.setFastAlerts){var nowOn=fb.setFastAlerts(!(fb.isFastAlerts&&fb.isFastAlerts()));toast(nowOn?"Fast alerts on — Sanewise will check about every minute.":"Fast alerts off — background check returns to about every 15 minutes.");render(true)}break}
   case "admin-toggle-ban":{
    if(!isAdmin(m)||id===m.id)break;
