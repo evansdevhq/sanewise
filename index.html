@@ -794,7 +794,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){return isFounder(u)?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.0-v10-stable";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.1-fast";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1310,7 +1310,7 @@ function canSeePostsOf(m,authorId){
 function visiblePost(m,p){return canSeePostsOf(m,p.authorId)}
 function avatar(u,size,clickable){if(!u)return"";size=size||42;var g=AV_GRADS[u.color%AV_GRADS.length];
  var photoUrl=safeImgUrl(u.photo);
- var inner=photoUrl?'<img src="'+esc(photoUrl)+'" alt="'+esc(u.name)+'">':esc(initials(u.name));
+ var inner=photoUrl?'<img loading="lazy" decoding="async" src="'+esc(photoUrl)+'" alt="'+esc(u.name)+'">':esc(initials(u.name));
  return '<span class="avatar-wrap"><span class="avatar" '+(clickable===false?"":'data-action="open-profile" data-id="'+u.id+'" role="button" aria-label="'+esc(u.name)+'"')+' style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.38)+'px;background:linear-gradient(135deg,'+g[0]+","+g[1]+')">'+inner+"</span>"+(size>=34&&activeRecently(u)?'<span class="presence-dot" title="Active recently on Sanewise"></span>':"")+"</span>"}
 function friendlyErrorText(msg,fallback){
  msg=String(msg||"");
@@ -1747,7 +1747,7 @@ function storiesHTML(m){
  var others=groups.filter(function(gr){return gr.authorId!==m.id});
  var myViewers=mine?storyViewersFor(mine.items.map(function(st){return st.id})).length:0;
  var ownFace=mine&&safeImgUrl(mine.latest.photo)
-  ?'<img src="'+esc(safeImgUrl(mine.latest.photo))+'" alt="">'
+  ?'<img loading="lazy" decoding="async" src="'+esc(safeImgUrl(mine.latest.photo))+'" alt="">'
   :avatar(m,56,false);
  var own='<div class="status-item own">'+
   '<button type="button" class="status-ring-btn" data-action="'+(mine?"view-story":"my-story")+'"'+
@@ -1780,7 +1780,7 @@ function composerHTML(m,groupId){
  var kb=ui.composerPhoto?Math.max(1,Math.round(ui.composerPhoto.length*3/4/1024)):0;
  return '<section class="card card-pad">'+(asPage?'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:800;font-size:14px">'+pageMarkHTML(26)+'Posting as Sanewise '+verifiedTick("pink",16,"Official Sanewise Page")+'<span class="official-chip">Page</span></div>':"")+'<div class="composer-top">'+(asPage?pageMarkHTML(44):avatar(m,44))+
   '<textarea id="composer-text" rows="1" placeholder="'+esc(ph)+'" aria-label="Create post"></textarea></div>'+
-  (!groupId&&ui.composerPhoto?'<div class="composer-preview"><img src="'+esc(safeImgUrl(ui.composerPhoto))+'" alt="Photo to post"><span class="photo-meta">Photo ready · '+kb+' KB</span><button data-action="remove-composer-photo" aria-label="Remove photo">'+icon("x",17)+"</button></div>":"")+
+  (!groupId&&ui.composerPhoto?'<div class="composer-preview"><img loading="lazy" decoding="async" src="'+esc(safeImgUrl(ui.composerPhoto))+'" alt="Photo to post"><span class="photo-meta">Photo ready · '+kb+' KB</span><button data-action="remove-composer-photo" aria-label="Remove photo">'+icon("x",17)+"</button></div>":"")+
   '<div class="composer-tools">'+
   (groupId?"":'<button class="tool-btn" data-action="composer-photo"><span class="c-brand">'+icon("image",20)+"</span>"+(ui.composerPhoto?"Change photo":"Photo")+"</button>")+
   '<button class="btn btn-primary btn-sm" id="post-btn" style="width:auto;margin-left:auto" data-action="create-post" data-group="'+(groupId||"")+'" disabled>Post</button></div></section>';
@@ -1792,7 +1792,7 @@ function postHTML(m,p){
  var open=ui.commentsOpen[p.id];
  var media="";
  var postPhoto=safeImgUrl(p.photo);
- if(postPhoto)media='<div class="post-media"><img src="'+esc(postPhoto)+'" alt="Post photo"></div>';
+ if(postPhoto)media='<div class="post-media"><img loading="lazy" decoding="async" src="'+esc(postPhoto)+'" alt="Post photo"></div>';
  var text=p.text?'<div class="post-text'+(p.text.length<70&&!postPhoto&&!p.sharedFromId?" big":"")+'">'+plainText(p.text)+"</div>":"";
  var sharedBox="";
  if(p.sharedFromId){
@@ -2047,7 +2047,7 @@ function profileHTML(m,uid2){
   return member&&(g.privacy!=="private"||own||g.members.indexOf(m.id)>-1);
  }).length;
  return '<section class="card" style="overflow:hidden"><div class="profile-cover" style="background:linear-gradient(135deg,'+gr[0]+','+gr[1]+')">'+
-  (coverPhoto?'<img src="'+esc(coverPhoto)+'" alt="'+esc(u.name)+' cover photo">':'')+
+  (coverPhoto?'<img loading="lazy" decoding="async" src="'+esc(coverPhoto)+'" alt="'+esc(u.name)+' cover photo">':'')+
   (own?'<button class="cover-btn" data-action="edit-profile">'+icon("camera",15)+'Edit cover & photo</button>':'')+"</div>"+
   '<div class="profile-head"><div class="profile-ava">'+avatar(u,108,false)+"</div>"+
   '<h2>'+esc(u.name)+userTick(u,22)+founderBadge(u,true)+adminBadge(u)+'</h2><div class="uname">@'+esc(u.username)+
@@ -2220,7 +2220,7 @@ function chatHTML(m){
    if(safeAudioUrl(msg.audio)){
     bubble='<div class="msg-bubble voice">'+quote+'<audio controls preload="metadata" src="'+esc(safeAudioUrl(msg.audio))+'"></audio><div class="v-dur">Voice note · '+fmtDur(msg.voiceDur)+'</div></div>';
    }else if(safeImgUrl(msg.photo)){
-    bubble='<div class="msg-bubble photo">'+quote+'<img src="'+esc(safeImgUrl(msg.photo))+'" alt="Photo message"></div>';
+    bubble='<div class="msg-bubble photo">'+quote+'<img loading="lazy" decoding="async" src="'+esc(safeImgUrl(msg.photo))+'" alt="Photo message"></div>';
    }else{
     bubble='<div class="msg-bubble">'+quote+plainText(msg.text)+'</div>';
    }
@@ -2304,7 +2304,7 @@ function notificationsHTML(m){
 /* ---------- Official Sanewise page ---------- */
 function pageAvatarHTML(pg,cls){
  var photo=safeImgUrl(pg.avatarUrl);
- return '<span class="'+cls+'">'+(photo?'<img src="'+esc(photo)+'" alt="'+esc(pg.name)+' page photo">':"S")+"</span>";
+ return '<span class="'+cls+'">'+(photo?'<img loading="lazy" decoding="async" src="'+esc(photo)+'" alt="'+esc(pg.name)+' page photo">':"S")+"</span>";
 }
 function sortedPagePosts(pg){
  var posts=pagePostsOf(pg.id).slice();
@@ -2380,7 +2380,7 @@ function pageHTML(m){
  var cover=safeImgUrl(pg.coverUrl);
  var canManage=canManagePage(m,pg);
  return '<section class="card" style="overflow:hidden"><div class="page-cover">'+
-  (cover?'<img src="'+esc(cover)+'" alt="'+esc(pg.name)+' cover photo">':"")+'</div>'+
+  (cover?'<img loading="lazy" decoding="async" src="'+esc(cover)+'" alt="'+esc(pg.name)+' cover photo">':"")+'</div>'+
   '<div class="page-head">'+pageAvatarHTML(pg,"page-ava")+
   '<h2>'+esc(pg.name)+verifiedTick(pg.verificationColor||"pink",24,"Official Sanewise page")+
   ' <span class="official-chip">Official page</span></h2>'+
@@ -2413,7 +2413,7 @@ function managePageHTML(m){
   '<p style="margin:0 0 14px;color:var(--muted)">This post will appear on the official Sanewise page for signed-in members. Links you include will be clickable.</p>'+
   '<form id="page-post-form"><div class="field"><label>Post</label>'+
   '<textarea name="content" id="page-post-text" rows="5" placeholder="Write a guide, an invitation or an update for Sanewise members…" required>'+esc(ui.pagePostDraft||"")+'</textarea></div>'+
-  (safeImgUrl(ui.pagePostPhoto)?'<div class="composer-preview" style="margin:0 0 14px"><img src="'+esc(safeImgUrl(ui.pagePostPhoto))+'" alt="Page post photo preview"><button type="button" data-action="remove-page-post-photo" aria-label="Remove photo">'+icon("x",17)+'</button></div>':"")+
+  (safeImgUrl(ui.pagePostPhoto)?'<div class="composer-preview" style="margin:0 0 14px"><img loading="lazy" decoding="async" src="'+esc(safeImgUrl(ui.pagePostPhoto))+'" alt="Page post photo preview"><button type="button" data-action="remove-page-post-photo" aria-label="Remove photo">'+icon("x",17)+'</button></div>':"")+
   '<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" class="btn btn-soft" data-action="page-post-photo">'+icon("image",17)+(ui.pagePostPhoto?"Change photo":"Add a photo")+'</button>'+
   '<button class="btn btn-primary" type="submit" id="page-post-submit" style="flex:1;width:auto">Publish official post</button></div></form></section>'+
   '<h3 style="margin:8px 2px 10px">Official posts ('+posts.length+')</h3>'+
@@ -2424,7 +2424,7 @@ function editPagePostModal(pp){
  openModal(modalHead("Edit official post","Your change will be saved on the server and shown on the official Sanewise page.")+
  '<form id="page-post-edit-form"><div class="field"><label>Post</label>'+
  '<textarea name="content" id="edit-page-post-text" rows="6" required>'+esc(ui.editPagePostDraft)+'</textarea></div>'+
- (safeImgUrl(ui.editPagePostPhoto)?'<div class="composer-preview" style="margin:0 0 14px"><img src="'+esc(safeImgUrl(ui.editPagePostPhoto))+'" alt="Page post photo preview"><button type="button" data-action="remove-edit-page-post-photo" aria-label="Remove photo">'+icon("x",17)+'</button></div>':"")+
+ (safeImgUrl(ui.editPagePostPhoto)?'<div class="composer-preview" style="margin:0 0 14px"><img loading="lazy" decoding="async" src="'+esc(safeImgUrl(ui.editPagePostPhoto))+'" alt="Page post photo preview"><button type="button" data-action="remove-edit-page-post-photo" aria-label="Remove photo">'+icon("x",17)+'</button></div>':"")+
  '<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" class="btn btn-soft" data-action="edit-page-post-photo">'+icon("image",16)+(ui.editPagePostPhoto?"Change photo":"Add a photo")+'</button>'+
  '<button class="btn btn-primary" type="submit" id="page-post-edit-save" style="flex:1;width:auto">Save changes</button></div></form>');
  ui.editPagePostId=pp.id;
@@ -2782,7 +2782,7 @@ function sharePostModal(p){
  openModal(modalHead("Share to your timeline","Your friends will see the original post with "+esc(src.name)+"'s name on it.")+
  '<div class="shared-box" style="margin:0 0 14px"><div class="s-from">'+icon("share",14)+'Originally by '+esc(src.name)+' (@'+esc(src.username)+')</div>'+
  (src.text?'<div class="s-text">'+plainText(src.text)+'</div>':'<div class="s-text" style="color:var(--muted)">Shared a photo</div>')+
- (safeImgUrl(src.photo)?'<img src="'+esc(safeImgUrl(src.photo))+'" alt="Shared photo" style="border-radius:10px;margin-top:10px;max-height:220px;width:100%;object-fit:cover">':'')+'</div>'+
+ (safeImgUrl(src.photo)?'<img loading="lazy" decoding="async" src="'+esc(safeImgUrl(src.photo))+'" alt="Shared photo" style="border-radius:10px;margin-top:10px;max-height:220px;width:100%;object-fit:cover">':'')+'</div>'+
  '<form id="share-form"><div class="field"><label>Say something (optional)</label><textarea name="comment" rows="2" placeholder="Why are you sharing this?"></textarea></div>'+
  '<button class="btn btn-primary" type="submit" id="share-submit">'+icon("share",17)+'Share now</button></form>');
  ui.sharePostId=p.id;
@@ -2791,7 +2791,7 @@ function editPostModal(p){
  openModal(modalHead("Edit post","Your change goes live on the server for everyone.")+
  '<form id="edit-post-form"><div class="field"><label>'+(p.sharedFromId?"Your comment on the shared post":"Post text")+'</label>'+
  '<textarea name="text" id="edit-post-text" rows="4" placeholder="Write your post…">'+esc(ui.editDraft)+'</textarea></div>'+
- (!p.groupId&&safeImgUrl(ui.editPostPhoto)?'<div class="composer-preview" style="margin:0 0 14px"><img src="'+esc(safeImgUrl(ui.editPostPhoto))+'" alt="Post photo preview"><button type="button" data-action="remove-edit-photo" aria-label="Remove photo">'+icon("x",17)+'</button></div>':'')+
+ (!p.groupId&&safeImgUrl(ui.editPostPhoto)?'<div class="composer-preview" style="margin:0 0 14px"><img loading="lazy" decoding="async" src="'+esc(safeImgUrl(ui.editPostPhoto))+'" alt="Post photo preview"><button type="button" data-action="remove-edit-photo" aria-label="Remove photo">'+icon("x",17)+'</button></div>':'')+
  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
  (!p.groupId?'<button type="button" class="btn btn-soft" data-action="edit-post-photo">'+icon("image",16)+(ui.editPostPhoto?"Change photo":"Add photo")+'</button>':'')+
  '<button class="btn btn-primary" type="submit" id="edit-post-save" style="flex:1;width:auto">Save changes</button></div></form>');
@@ -2889,7 +2889,7 @@ function storyModal(st){
  document.getElementById("overlay-root").innerHTML=
   '<div class="story-view" role="dialog" aria-label="Status viewer">'+
   '<div class="story-frame'+(own?" own":"")+'" style="background:linear-gradient(165deg,'+g[0]+","+g[1]+')">'+
-  (safeImgUrl(st.photo)?'<img class="s-photo" src="'+esc(safeImgUrl(st.photo))+'" alt="Status photo">':"")+
+  (safeImgUrl(st.photo)?'<img loading="lazy" decoding="async" class="s-photo" src="'+esc(safeImgUrl(st.photo))+'" alt="Status photo">':"")+
   '<span class="s-scrim"></span>'+
   '<div class="progress" aria-hidden="true">'+segs+"</div>"+
   '<div class="s-head">'+avatar(u,40,false)+
@@ -2935,7 +2935,7 @@ function confirmModal(title,body,actionLabel,action){
 function openStoryModal(m){
  openModal(modalHead("Your status","Live for 24 hours. Tap the eye on your status anytime to see who viewed it.")+
  '<form id="story-form"><div class="field"><label>Status text</label><input id="story-text" name="text" value="'+esc(ui.storyDraft||"")+'" placeholder="e.g. Grateful for today 🙏" maxlength="120"></div>'+
- (ui.storyPhoto?'<div class="composer-preview" style="margin:0 0 14px"><img src="'+esc(safeImgUrl(ui.storyPhoto))+'" alt="Status photo preview"><button type="button" data-action="remove-story-photo" aria-label="Remove photo">'+icon("x",17)+"</button></div>":"")+
+ (ui.storyPhoto?'<div class="composer-preview" style="margin:0 0 14px"><img loading="lazy" decoding="async" src="'+esc(safeImgUrl(ui.storyPhoto))+'" alt="Status photo preview"><button type="button" data-action="remove-story-photo" aria-label="Remove photo">'+icon("x",17)+"</button></div>":"")+
  '<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" class="btn btn-soft" data-action="story-photo">'+icon("camera",17)+(ui.storyPhoto?"Change photo":"Add a photo")+'</button>'+
  '<button class="btn btn-primary" type="submit" style="flex:1;width:auto">Share status</button></div></form>');
 }
@@ -3448,22 +3448,22 @@ async function loadServerData(){
  try{
   var results=await Promise.all([
    sb.from("profiles").select("*").limit(200),
-   sb.from("posts").select("*").order("created_at",{ascending:false}).limit(100),
+   sb.from("posts").select("*").order("created_at",{ascending:false}).limit(60),
    sb.from("friendships").select("*").or("requester_id.eq."+myId+",addressee_id.eq."+myId),
-   sb.from("messages").select("*").or("sender_id.eq."+myId+",receiver_id.eq."+myId).order("created_at",{ascending:false}).limit(500),
-   sb.from("likes").select("*").order("created_at",{ascending:false}).limit(1000),
-   sb.from("comments").select("*").order("created_at",{ascending:false}).limit(1000),
+   sb.from("messages").select("*").or("sender_id.eq."+myId+",receiver_id.eq."+myId).order("created_at",{ascending:false}).limit(200),
+   sb.from("likes").select("*").order("created_at",{ascending:false}).limit(400),
+   sb.from("comments").select("*").order("created_at",{ascending:false}).limit(400),
    sb.from("stories").select("*").gte("created_at",since).order("created_at",{ascending:false}).limit(200),
    sb.from("groups").select("*").order("created_at",{ascending:false}).limit(200),
-   sb.from("group_members").select("*").limit(1000),
+   sb.from("group_members").select("*").limit(400),
    sb.from("group_posts").select("*").order("created_at",{ascending:false}).limit(200),
-   sb.from("group_messages").select("*").order("created_at",{ascending:false}).limit(500),
+   sb.from("group_messages").select("*").order("created_at",{ascending:false}).limit(200),
    sb.from("profiles").select("id,created_at").order("created_at",{ascending:true}).limit(1),
-   sb.from("story_views").select("*").order("created_at",{ascending:false}).limit(1000),
+   sb.from("story_views").select("*").order("created_at",{ascending:false}).limit(400),
    sb.from("calls").select("*").or("caller_id.eq."+myId+",receiver_id.eq."+myId).limit(50),
    sb.from("pages").select("*").order("created_at",{ascending:true}).limit(20),
    sb.from("page_posts").select("*").order("created_at",{ascending:true}).limit(200),
-   sb.from("page_follows").select("*").limit(1000)
+   sb.from("page_follows").select("*").limit(400)
   ]);
   var keys=["profiles","posts","friendships","messages","likes","comments","stories","groups","groupMembers","groupPosts","groupMessages","founder","storyViews","calls","pages","pagePosts","pageFollows"];
   var d={};
@@ -3553,13 +3553,15 @@ async function pingServer(){
   return !r.error;
  }catch(e){setConn("offline");return false}
 }
+var __refreshTimer=null,__refreshQueued=false;
+function scheduleRefresh(){if(__refreshTimer)return;__refreshTimer=setTimeout(function(){__refreshTimer=null;refreshServer(false)},350)}
 async function refreshServer(manual){
  if(!sb){
   var okLib=await initServer();
   if(manual)toast(okLib&&server.status!=="offline"?"Connected — Sanewise is live":"Still cannot reach the server. Check your data or Wi-Fi, then tap again.");
   return;
  }
- if(server.refreshing)return;
+ if(server.refreshing){__refreshQueued=true;return;}
  server.refreshing=true;
  try{
   if(server.user){
@@ -3570,32 +3572,32 @@ async function refreshServer(manual){
    var ok=await pingServer();
    if(manual)toast(ok?"Connected — Sanewise is live":"Cannot reach the server. Check your connection.");
   }
- }finally{server.refreshing=false}
+ }finally{server.refreshing=false;if(__refreshQueued){__refreshQueued=false;scheduleRefresh()}}
 }
 function startLive(){
  startCallWatcher();
  if(!server.pollTimer){
   server.pollTimer=setInterval(function(){
    if(server.user&&document.visibilityState==="visible")refreshServer(false);
-  },7000);
+  },20000);
  }
  if(sb&&!server.channel){
   try{
    server.channel=sb.channel("sanewise-live")
-    .on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"posts"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"friendships"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"likes"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"comments"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"stories"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"groups"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"group_members"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"group_posts"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"group_messages"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"story_views"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"pages"},function(){refreshServer(false)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"page_posts"},function(){refreshServer(false)})
+    .on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"posts"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"friendships"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"likes"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"comments"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"stories"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"groups"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"group_members"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"group_posts"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"group_messages"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"story_views"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"pages"},function(){scheduleRefresh()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"page_posts"},function(){scheduleRefresh()})
     .on("postgres_changes",{event:"*",schema:"public",table:"calls"},function(){checkIncomingCalls();pollCurrentCall()})
     .subscribe(function(status){if(status==="SUBSCRIBED")setConn("online")});
   }catch(e){console.warn("Sanewise realtime unavailable, polling instead:",e)}
