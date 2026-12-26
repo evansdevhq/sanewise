@@ -356,6 +356,19 @@ button.busy,[data-action].busy{opacity:.6}/* never pointer-events:none here: set
 .notif-row p{margin:0;font-size:14.5px}
 .notif-row time{color:var(--muted);font-size:12.5px}
 .notif-row.unread{background:var(--brand-soft)}
+.call-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.call-tabs button{padding:9px 16px;border-radius:99px;background:var(--input);font-weight:700;font-size:14px}
+.call-tabs button.on{background:var(--brand);color:#fff}
+.call-row{display:flex;gap:13px;padding:14px 16px;align-items:center}
+.call-row + .call-row{border-top:1px solid var(--line)}
+.call-row .info{flex:1;min-width:0}
+.call-row .info b{display:block}
+.call-row .info small{color:var(--muted)}
+.call-row .missed{color:#d92d20;font-weight:800}
+.msg-call{align-self:center;display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 8px 8px 14px;margin:8px auto;font-size:13.5px;font-weight:700;box-shadow:0 2px 10px rgba(20,12,60,.08)}
+.msg-call.missed{color:#d92d20}
+.msg-call button{padding:6px 12px;border-radius:99px;background:var(--brand);color:#fff;font-weight:800;font-size:13px}
+.cl-head-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .set-row{display:flex;align-items:center;gap:13px;padding:15px 16px;width:100%;text-align:left}
 .set-row + .set-row{border-top:1px solid var(--line)}
 .set-row .ic{width:40px;height:40px;border-radius:11px;background:var(--input);display:grid;place-items:center;color:var(--brand);flex:none}
@@ -384,14 +397,14 @@ button.busy,[data-action].busy{opacity:.6}/* never pointer-events:none here: set
 .modal h3{margin:0 0 4px;font-size:20px}
 .modal .sub{color:var(--muted);margin:0 0 17px;font-size:14px}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.toast-root{position:fixed;left:50%;bottom:calc(var(--bottom-h) + 18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);z-index:200;display:grid;gap:8px;width:min(92vw,430px)}
+.toast-root{pointer-events:none;position:fixed;left:50%;bottom:calc(var(--bottom-h) + 18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);z-index:200;display:grid;gap:8px;width:min(92vw,430px)}
 .typing-line{color:var(--brand)!important;font-weight:800!important}
 .prev.typing{color:var(--brand);font-style:italic;font-weight:700}
 .typing-dots i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--brand);margin-left:2px;animation:typingBounce 1.2s infinite}
 .typing-dots i:nth-child(2){animation-delay:.15s}.typing-dots i:nth-child(3){animation-delay:.3s}
 @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
-.headsup-root{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:320;width:min(94vw,460px);display:grid;gap:9px}
-.headsup{background:rgba(29,21,64,.97);color:#fff;border:1px solid rgba(183,166,255,.45);border-left:5px solid #f2b33d;border-radius:20px;padding:14px 15px;box-shadow:0 22px 55px rgba(13,11,30,.45);display:flex;gap:12px;align-items:flex-start;animation:headsup-in .28s cubic-bezier(.2,.9,.25,1.15)}
+.headsup-root{pointer-events:none;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:320;width:min(94vw,460px);display:grid;gap:9px}
+.headsup{pointer-events:auto;background:rgba(29,21,64,.97);color:#fff;border:1px solid rgba(183,166,255,.45);border-left:5px solid #f2b33d;border-radius:20px;padding:14px 15px;box-shadow:0 22px 55px rgba(13,11,30,.45);display:flex;gap:12px;align-items:flex-start;animation:headsup-in .28s cubic-bezier(.2,.9,.25,1.15)}
 @keyframes headsup-in{from{transform:translateY(-18px) scale(.97);opacity:0}to{transform:none;opacity:1}}
 .headsup .hu-ava{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#5b3df0,#ec4899);font-weight:900;font-size:20px}
 .headsup .hu-body{flex:1;min-width:0}.headsup b{display:block;font-size:15.5px;line-height:1.3}
@@ -403,7 +416,7 @@ button.busy,[data-action].busy{opacity:.6}/* never pointer-events:none here: set
 .call-round.big{width:76px;height:76px}
 .call-round.accept{animation:acceptPulse 1.6s ease-in-out infinite}
 @keyframes acceptPulse{0%,100%{box-shadow:0 12px 30px rgba(109,77,255,.42),0 0 0 0 rgba(242,179,61,.55)}50%{box-shadow:0 12px 30px rgba(109,77,255,.42),0 0 0 16px rgba(242,179,61,0)}}
-.toast{min-height:54px;border-left:5px solid #f2b33d;background:#241a4d;color:#fff;border-radius:13px;padding:13px 16px;font-weight:600;font-size:14.5px;box-shadow:0 14px 38px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;animation:rise .2s ease}
+.toast{pointer-events:auto;min-height:54px;border-left:5px solid #f2b33d;background:#241a4d;color:#fff;border-radius:13px;padding:13px 16px;font-weight:600;font-size:14.5px;box-shadow:0 14px 38px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;animation:rise .2s ease}
 .toast svg{color:#b7a6ff;flex:none}
 .story-view{position:fixed;inset:0;background:#060b08;z-index:120;display:grid;place-items:center}
 .story-frame{width:min(100vw,430px);height:min(100dvh,780px);border-radius:20px;position:relative;overflow:hidden;color:#fff}
@@ -785,7 +798,7 @@ var ICONS={
 function icon(n,s){return '<svg width="'+(s||20)+'" height="'+(s||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+"</svg>"}
 
 /* ---------- Local cache (server is the source of truth) ---------- */
-function emptyDB(){return {users:[],posts:[],groups:[],stories:[],friendships:[],requests:[],messages:{},groupMessages:{},notifications:{},settings:{},session:null,lastRealUser:null,readMsgIds:[],notifRead:{},savedPosts:{},hiddenPosts:{},founderId:null,msgReactions:{},storyViews:[],viewedStories:[],blocked:{},reports:{},adminData:null,pages:[],pagePosts:[],msgHidden:{},msgStarred:{},msgPinned:{},msgOverrides:{}}}
+function emptyDB(){return {users:[],posts:[],groups:[],stories:[],friendships:[],requests:[],messages:{},groupMessages:{},notifications:{},settings:{},session:null,lastRealUser:null,readMsgIds:[],notifRead:{},savedPosts:{},hiddenPosts:{},founderId:null,msgReactions:{},storyViews:[],viewedStories:[],blocked:{},reports:{},adminData:null,pages:[],pagePosts:[],msgHidden:{},msgStarred:{},msgPinned:{},msgOverrides:{},callHistory:[]}}
 function sanitizeDB(d){
  var base=emptyDB();if(!d||typeof d!=="object")return base;
  for(var k in base)if(d[k]!=null)base[k]=d[k];
@@ -823,7 +836,7 @@ var ui={view:"home",param:null,authTab:"login",friendTab:"requests",chatWith:nul
 var SB_URL="https://ghgcrsjwpsywqwxfbhvx.supabase.co";
 var SB_KEY="sb_publishable_wmYuAVl6Eq8c0E2JdQ9UlA_oXYvO4In";
 var sb=null, friendRows={}, server={status:"connecting",user:null,postsLoaded:false,pagesLoaded:false,pagesError:false,enteredFor:null,pollTimer:null,channel:null,refreshing:false,checkingSession:true};
-if(!DB.readMsgIds)DB.readMsgIds=[];if(!DB.notifRead)DB.notifRead={};if(!DB.savedPosts)DB.savedPosts={};if(!DB.hiddenPosts)DB.hiddenPosts={};if(!DB.stories)DB.stories=[];if(!DB.msgReactions)DB.msgReactions={};if(!DB.storyViews)DB.storyViews=[];if(!DB.viewedStories)DB.viewedStories=[];if(!DB.blocked)DB.blocked={};if(!DB.reports)DB.reports={};if(!DB.pages)DB.pages=[];if(!DB.pagePosts)DB.pagePosts=[];if(!DB.groupMessages)DB.groupMessages={};if(!DB.msgHidden)DB.msgHidden={};if(!DB.msgStarred)DB.msgStarred={};if(!DB.msgPinned)DB.msgPinned={};if(!DB.msgOverrides)DB.msgOverrides={};
+if(!DB.readMsgIds)DB.readMsgIds=[];if(!DB.notifRead)DB.notifRead={};if(!DB.savedPosts)DB.savedPosts={};if(!DB.hiddenPosts)DB.hiddenPosts={};if(!DB.stories)DB.stories=[];if(!DB.msgReactions)DB.msgReactions={};if(!DB.storyViews)DB.storyViews=[];if(!DB.viewedStories)DB.viewedStories=[];if(!DB.blocked)DB.blocked={};if(!DB.reports)DB.reports={};if(!DB.pages)DB.pages=[];if(!DB.pagePosts)DB.pagePosts=[];if(!DB.groupMessages)DB.groupMessages={};if(!DB.msgHidden)DB.msgHidden={};if(!DB.msgStarred)DB.msgStarred={};if(!DB.msgPinned)DB.msgPinned={};if(!DB.msgOverrides)DB.msgOverrides={};if(!DB.callHistory)DB.callHistory=[];
 function isUUID(v){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v||"")}
 function hashColor(id){var h=0;String(id).split("").forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0});return h%AV_GRADS.length}
 function connLabel(){return server.status==="online"?"Live · connected":server.status==="offline"?"Offline":"Connecting…"}
@@ -838,6 +851,7 @@ function isFriend(a,b){return friendsOf(a).indexOf(b)>-1}
 function reqBetween(a,b){return DB.requests.find(function(r){return(r.from===a&&r.to===b)||(r.from===b&&r.to===a)})}
 function convKey(a,b){return[a,b].sort().join("|")}
 function unreadMsgs(id){var n=0;var blocked=DB.blocked[id]||[];Object.keys(DB.messages).forEach(function(k){if(k.split("|").indexOf(id)<0)return;(DB.messages[k]||[]).forEach(function(m){if(m.from!==id&&blocked.indexOf(m.from)<0&&!m.system&&DB.readMsgIds.indexOf(m.id)<0)n++})});
+ (DB.callHistory||[]).forEach(function(c){if(c.missed&&blocked.indexOf(c.peerId)<0&&DB.readMsgIds.indexOf("call_"+c.id)<0)n++});
  (DB.groups||[]).forEach(function(g){if(g.members.indexOf(id)<0&&g.createdBy!==id)return;((DB.groupMessages||{})[g.id]||[]).forEach(function(m){if(m.from!==id&&blocked.indexOf(m.from)<0&&DB.readMsgIds.indexOf(m.id)<0)n++})});
  return n}
 function unreadNotifs(id){var blocked=DB.blocked[id]||[];return(DB.notifications[id]||[]).filter(function(n){return !n.read&&(!n.fromId||blocked.indexOf(n.fromId)<0)}).length}
@@ -865,7 +879,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.12-composer-clear";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.13-call-history";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1718,8 +1732,8 @@ function notifyPopup(title,body,action,id){
   return;
  }
  var btns=[];
- if(action==="open-chat"&&id)btns=[{label:"Reply",fn:function(){ui.chatWith=id;ui.chatGroupId=null;go("chat")}},{label:"View",fn:function(){go("notifications")}}];
- else if(action==="open-group-chat"&&id)btns=[{label:"Reply",fn:function(){ui.chatGroupId=id;ui.chatWith=null;go("chat")}},{label:"View",fn:function(){go("notifications")}}];
+ if(action==="open-chat"&&id)btns=[{label:"Reply",fn:function(){ui.chatWith=id;ui.chatGroupId=null;go("chat")}},{label:"View",fn:function(){ui.chatWith=id;ui.chatGroupId=null;go("chat")}}];
+ else if(action==="open-group-chat"&&id)btns=[{label:"Reply",fn:function(){ui.chatGroupId=id;ui.chatWith=null;go("chat")}},{label:"View",fn:function(){ui.chatGroupId=id;ui.chatWith=null;go("chat")}}];
  else if(action==="open-post")btns=[{label:"View post",fn:function(){ui.highlightPostId=id;go("home")}}];
  else btns=[{label:"View",fn:function(){go("notifications")}}];
  headsUp(title,body,btns);
@@ -1841,7 +1855,7 @@ var SANE_APPS=[
 function appHTML(m){
  var reqN=incomingReqs(m.id).length,msgN=unreadMsgs(m.id),notN=unreadNotifs(m.id)+systemNotifs(m).length;
  var nav=[["home","home","Home",0],["friends","users","Friends",reqN],["chat","chat","Chats",msgN],["groups","users","Groups",0],["menu","grid","Menu",notN]];
- var side=[["home","home","Home",0],["page","flag","Official page",0],["friends","userplus","Friends",reqN],["chat","chat","Chats",msgN],["groups","users","Groups",0],["notifications","bell","Notifications",notN],["saved","bookmark","Saved posts",0],["apps","grid","Sane apps",0],["settings","sliders","Settings",0]];
+ var side=[["home","home","Home",0],["page","flag","Official page",0],["friends","userplus","Friends",reqN],["chat","chat","Chats",msgN],["groups","users","Groups",0],["notifications","bell","Notifications",notN],["calls","phone","Call history",0],["saved","bookmark","Saved posts",0],["apps","grid","Sane apps",0],["settings","sliders","Settings",0]];
  if(isAdmin(m))side.push(["admin","shield","Admin Dashboard",0]);
  var wide=(ui.view==="chat"||ui.view==="groups"||ui.view==="apps"||ui.view==="admin"||ui.view==="manage-page");
  return '<header class="header"><div class="brand" data-action="nav" data-view="home"><div class="logo-mark sm">S</div><div class="wordmark">Sane<span>wise</span></div></div>'+
@@ -1870,7 +1884,7 @@ function appHTML(m){
    return sug.length?sug.map(function(u){return '<button class="contact-row" data-action="open-profile" data-id="'+u.id+'">'+avatar(u,38,false)+"<span>"+esc(u.name)+"</span></button>"}).join(""):
    '<p style="color:var(--muted);font-size:13.5px;padding:2px 12px;margin:0">You are among the very first here. Invite your people to create their accounts.</p>'})()+
   "</aside></div>"+
-  '<nav class="bottom-nav">'+nav.map(function(n){return '<button class="'+(ui.view===n[0]||(n[0]==="menu"&&["notifications","saved","settings","apps","profile","help","page","manage-page","privacy"].indexOf(ui.view)>-1)?"on":"")+'" data-action="nav" data-view="'+n[0]+'">'+icon(n[1],22)+"<span>"+n[2]+"</span>"+(n[3]?'<span class="badge">'+n[3]+"</span>":"")+"</button>"}).join("")+"</nav>";
+  '<nav class="bottom-nav">'+nav.map(function(n){return '<button class="'+(ui.view===n[0]||(n[0]==="menu"&&["notifications","calls","saved","settings","apps","profile","help","page","manage-page","privacy"].indexOf(ui.view)>-1)?"on":"")+'" data-action="nav" data-view="'+n[0]+'">'+icon(n[1],22)+"<span>"+n[2]+"</span>"+(n[3]?'<span class="badge">'+n[3]+"</span>":"")+"</button>"}).join("")+"</nav>";
 }
 
 function saneRailHTML(m){
@@ -1926,6 +1940,7 @@ function viewHTML(m){
   case "groups":return groupsHTML(m);
   case "group":return groupDetailHTML(m,ui.param);
   case "notifications":return notificationsHTML(m);
+  case "calls":return callHistoryHTML(m);
   case "profile":return profileHTML(m,ui.param||m.id);
   case "saved":return savedHTML(m);
   case "settings":return settingsHTML(m);
@@ -2468,8 +2483,20 @@ function conversations(m){
   var other=userById(otherId);if(!other)return;
   var msgs=(DB.messages[k]||[]).filter(function(x){return !x.system&&!isMsgHidden(m,x.id)});
   var last=msgs[msgs.length-1];
-  list.push({kind:"dm",other:other,last:last,lastTs:last?last.ts:0,
-   unread:msgs.filter(function(x){return x.from!==m.id&&DB.readMsgIds.indexOf(x.id)<0}).length});
+  var missed=missedCallsWith(m.id,otherId);
+  var lastMissed=missed.length?missed[0]:null;
+  list.push({kind:"dm",other:other,last:last,lastMissed:lastMissed,
+   lastTs:Math.max(last?last.ts:0,lastMissed?lastMissed.ts:0),
+   unread:msgs.filter(function(x){return x.from!==m.id&&DB.readMsgIds.indexOf(x.id)<0}).length+
+    missed.filter(function(c){return DB.readMsgIds.indexOf("call_"+c.id)<0}).length});
+ });
+ (DB.callHistory||[]).forEach(function(c){
+  if(!c.missed||isBlocked(m,c.peerId))return;
+  if(list.find(function(x){return x.kind==="dm"&&x.other.id===c.peerId}))return;
+  var u=userById(c.peerId);if(!u)return;
+  var missed=missedCallsWith(m.id,c.peerId);
+  list.push({kind:"dm",other:u,last:null,lastMissed:missed[0]||c,lastTs:(missed[0]||c).ts,
+   unread:missed.filter(function(x){return DB.readMsgIds.indexOf("call_"+x.id)<0}).length});
  });
  friendsOf(m.id).forEach(function(id){
   if(isBlocked(m,id))return;
@@ -2634,7 +2661,10 @@ function ensureTypingChannel(){
 function sendTyping(state){
  var m=me();
  if(!m||!sb)return;
- if(getMine(m).typingIndicators===false&&state!=="idle")return;
+ /* getMine lives in the 2027 IIFE, not global scope — read its store
+    directly so typing can never crash sending. */
+ try{var _ts=JSON.parse(localStorage.getItem("sanewise_2027_v1")||"{}");
+  if(_ts[m.id]&&_ts[m.id].typingIndicators===false&&state!=="idle")return;}catch(e){}
  ensureTypingChannel();
  if(!typingChannel)return;
  var now=Date.now();
@@ -2662,12 +2692,18 @@ function chatHTML(m){
   var lastReadMine=null;
   msgs.forEach(function(msg){if(msg.from===m.id&&msg.readAt)lastReadMine=msg});
   var threadLimit=ui.threadLimit||80;
-  var shownMsgs=msgs.slice(-threadLimit);
-  var earlierBtn=msgs.length>shownMsgs.length?'<button class="btn btn-grey btn-sm" style="margin:4px auto" data-action="show-earlier-msgs">Show earlier messages ('+(msgs.length-shownMsgs.length)+' more)</button>':"";
+  var callItems=missedCallsWith(m.id,other.id).map(function(c){
+   return {id:"call_"+c.id,callEntry:c,from:other.id,ts:c.ts,system:false};});
+  var threadItems=msgs.concat(callItems).sort(function(a,b){return a.ts-b.ts});
+  var shownMsgs=threadItems.slice(-threadLimit);
+  var earlierBtn=threadItems.length>shownMsgs.length?'<button class="btn btn-grey btn-sm" style="margin:4px auto" data-action="show-earlier-msgs">Show earlier messages ('+(threadItems.length-shownMsgs.length)+' more)</button>':"";
   var body=earlierBtn+shownMsgs.map(function(msg){
    var day=dayLabel(msg.ts);
    var head=day!==lastDay?'<div class="msg-time">'+day+" · "+clock(msg.ts)+"</div>":"";
    lastDay=day;
+   if(msg.callEntry){var ce=msg.callEntry;
+    return head+'<div class="msg-call missed">'+icon(ce.video?"video":"phone",16)+'<span>'+esc(callLabel(ce))+' · '+clock(ce.ts)+'</span>'+
+     '<button data-action="voice-call" data-id="'+other.id+'">Call back</button></div>';}
    if(msg.system)return head+'<div class="msg-system">'+esc(msg.text)+'</div>';
    var mine=msg.from===m.id;
    var quote=msg.reply?'<div class="reply-quote"><b>'+esc(msg.reply.name)+'</b><br>'+esc(msg.reply.snippet)+'</div>':'';
@@ -2704,7 +2740,7 @@ function chatHTML(m){
      return '<small class="'+(activeRecently(other)?'on':'')+'">'+(blocked?'Blocked on this device':'@'+esc(other.username)+' · '+activityLabel(other))+"</small></div>"})()+
    (blocked?"":'<button class="icon-btn call-btn-soft" data-act27="call-person" data-id="'+other.id+'" aria-label="Private video call with '+esc(other.name)+'" title="Private video call">'+icon("video",20)+'</button>'+
    '<button class="icon-btn call-btn-soft" data-action="voice-call" data-id="'+other.id+'" aria-label="Voice call '+esc(other.name)+'" title="Voice call">'+icon("phone",20)+"</button>")+"</div>"+
-   '<div class="messages" id="thread-scroll">'+(msgs.length?body:'<div class="empty"><div class="big-ic">'+icon("chat",30)+'</div><h3>Say hello to '+esc(other.name.split(' ')[0])+'</h3><p>This is the start of your conversation on Sanewise.</p></div>')+"</div>"+
+   '<div class="messages" id="thread-scroll">'+(threadItems.length?body:'<div class="empty"><div class="big-ic">'+icon("chat",30)+'</div><h3>Say hello to '+esc(other.name.split(' ')[0])+'</h3><p>This is the start of your conversation on Sanewise.</p></div>')+"</div>"+
    (blocked
     ? '<div class="voice-bar"><span style="flex:1;color:var(--muted);font-weight:600">You blocked '+esc(other.name.split(' ')[0])+' on this device.</span><button class="btn btn-soft btn-sm" data-action="unblock-user" data-id="'+other.id+'">Unblock</button></div>'
     : (ui.replyTo?'<div class="reply-banner">'+icon("reply",16)+'<span class="rb-text">Replying to <b>'+esc(ui.replyTo.name)+'</b>: '+esc(ui.replyTo.snippet)+'</span><button data-action="cancel-reply" aria-label="Cancel reply">'+icon("x",17)+'</button></div>':'')+
@@ -2715,7 +2751,7 @@ function chatHTML(m){
  }else{
   thread='<div class="empty" style="margin:auto"><div class="big-ic">'+icon("chat",32)+'</div><h3>Your messages</h3><p>Choose a conversation or a group, or message a friend to start a new one. Tap the mic to send a voice note.</p></div>';
  }
- return '<div class="chat-shell '+((other||chatGroup)?"thread-open":"")+'"><section class="conv-list"><div class="cl-head"><h2>Chats</h2>'+
+ return '<div class="chat-shell '+((other||chatGroup)?"thread-open":"")+'"><section class="conv-list"><div class="cl-head"><div class="cl-head-row"><h2>Chats</h2><button class="btn btn-soft btn-sm" data-action="nav" data-view="calls">'+icon("phone",16)+'Call history</button></div>'+
   '<input class="conv-search" id="conv-search" placeholder="Search conversations and groups" value="'+esc(ui.chatSearch||"")+'" aria-label="Search conversations and groups"></div>'+
   '<div class="conv-scroll">'+(convs.length?convs.slice(0,60).map(function(c){
    if(c.kind==="group"){
@@ -2735,13 +2771,49 @@ function chatHTML(m){
      (c.unread?'<span class="unread-dot">'+c.unread+"</span>":"")+"</button>";
    }
    var prev=c.last?(c.last.from===m.id?"You: ":"")+msgSnippet(c.last):"Say hello";
+   if(c.lastMissed&&(!c.last||c.lastMissed.ts>=c.last.ts))prev=callLabel(c.lastMissed);
    var tp2=typingFor(c.other.id,null);
    if(tp2)prev=typingLabel(tp2,false)+"…";
    return '<button class="conv-row '+(other&&other.id===c.other.id?"on":"")+" "+(c.unread?"unread":"")+'" data-action="open-chat" data-id="'+c.other.id+'">'+avatar(c.other,50,false)+
-    '<span class="info"><span class="top"><b>'+esc(c.other.name)+userTick(c.other,14)+"</b>"+(c.last?"<time>"+timeAgo(c.last.ts)+"</time>":"")+'</span><span class="prev'+(tp2?" typing":"")+'">'+esc(prev)+"</span></span>"+
+    '<span class="info"><span class="top"><b>'+esc(c.other.name)+userTick(c.other,14)+"</b>"+(c.lastTs?"<time>"+timeAgo(c.lastTs)+"</time>":"")+'</span><span class="prev'+(tp2?" typing":"")+'">'+esc(prev)+"</span></span>"+
     (c.unread?'<span class="unread-dot">'+c.unread+"</span>":"")+"</button>"}).join(""):
    '<div class="empty"><h3>No conversations yet</h3><p>Add friends from the Friends tab, or create a group from the Groups tab. Your groups will appear here in your chats.</p></div>')+"</div></section>"+
   '<section class="thread">'+thread+"</section></div>";
+}
+function missedCallsWith(myId,otherId){
+ return (DB.callHistory||[]).filter(function(c){return c.peerId===otherId&&c.missed});
+}
+function callLabel(c){
+ var kind=c.video?"video call":"voice call";
+ if(c.missed)return "Missed "+kind;
+ if(c.direction==="outgoing"){
+  if(c.status==="missed")return kind[0].toUpperCase()+kind.slice(1)+" · No answer";
+  if(c.status==="declined")return kind[0].toUpperCase()+kind.slice(1)+" · Declined";
+  if(c.status==="cancelled")return kind[0].toUpperCase()+kind.slice(1)+" · Cancelled";
+  return "Outgoing "+kind;
+ }
+ if(c.status==="declined")return kind[0].toUpperCase()+kind.slice(1)+" · Declined";
+ if(c.status==="ringing")return "Incoming "+kind;
+ return "Incoming "+kind;
+}
+function callHistoryHTML(m){
+ var tab=ui.callTab||"all";
+ var all=(DB.callHistory||[]).filter(function(c){return !isBlocked(m,c.peerId)});
+ var list=all.filter(function(c){
+  return tab==="all"||(tab==="missed"?c.missed:c.direction===tab);
+ });
+ var tabs=[["all","All"],["missed","Missed"],["incoming","Incoming"],["outgoing","Outgoing"]];
+ return '<div class="section-head"><div><h2>Call history</h2><p>'+all.length+' call'+(all.length===1?"":"s")+'</p></div></div>'+
+  '<div class="call-tabs" role="tablist" aria-label="Call history filter">'+tabs.map(function(t){
+   return '<button class="'+(tab===t[0]?"on":"")+'" data-action="call-tab" data-id="'+t[0]+'" role="tab" aria-selected="'+(tab===t[0])+'">'+t[1]+'</button>'}).join("")+'</div>'+
+  (list.length?'<div class="card" style="overflow:hidden">'+list.map(function(c){
+   var peer=userById(c.peerId)||{id:c.peerId,name:c.peerName||"Sanewise member",username:"member",color:hashColor(c.peerId),photo:""};
+   return '<div class="call-row">'+avatar(peer,46,false)+
+    '<span class="info"><b'+(c.missed?' class="missed"':"")+'>'+esc(peer.name)+'</b><small>'+icon(c.video?"video":"phone",13)+' '+esc(callLabel(c))+' · '+dayLabel(c.ts)+' · '+clock(c.ts)+'</small></span>'+
+    '<button class="icon-btn" data-action="voice-call" data-id="'+c.peerId+'" aria-label="Call back '+esc(peer.name)+'" title="Call back">'+icon("phone",19)+'</button>'+
+    '<button class="icon-btn" data-act27="call-person" data-id="'+c.peerId+'" aria-label="Video call '+esc(peer.name)+'" title="Video call">'+icon("video",19)+'</button>'+
+    '<button class="icon-btn" data-action="open-chat" data-id="'+c.peerId+'" aria-label="Message '+esc(peer.name)+'" title="Message">'+icon("chat",19)+'</button></div>'}).join("")+'</div>':
+   '<div class="card empty"><div class="big-ic">'+icon("phone",30)+'</div><h3>No '+esc(tab==="all"?"":tab+" ")+'calls yet</h3><p>Your voice and video calls will show here. Missed calls also show inside your chat with that person.</p></div>');
 }
 function notificationsHTML(m){
  var list=(DB.notifications[m.id]||[]).filter(function(n){return !n.fromId||!isBlocked(m,n.fromId)});
@@ -2758,7 +2830,7 @@ function notificationsHTML(m){
    return '<button class="notif-row '+(n.read?"":"unread")+'" data-action="open-notif" data-id="'+n.id+'">'+(from?avatar(from,44,false):'<span class="n-ic" style="background:'+ic[1]+'">'+icon(ic[0],20)+"</span>")+
     "<span><p>"+n.text+"</p><time>"+timeAgo(n.ts)+" ago</time></span>"+
     '<span class="n-ic" style="background:'+ic[1]+';width:30px;height:30px;margin-left:auto">'+icon(ic[0],15)+"</span></button>"}).join("")+"</div>":
-   (sys.length?"":'<div class="card empty"><div class="big-ic">'+icon("bell",30)+"</div><h3>All caught up</h3><p>Likes, comments, messages, friend requests, missed calls and important account notices will show here.</p></div>"));
+   (sys.length?"":'<div class="card empty"><div class="big-ic">'+icon("bell",30)+"</div><h3>All caught up</h3><p>Likes, comments, friend requests and important account notices will show here. Messages and missed calls show in Chats.</p></div>"));
 }
 
 
@@ -2953,6 +3025,7 @@ function menuHTML(m){
   '<section class="card menu-hero">'+avatar(m,60)+'<div style="flex:1;min-width:0"><h3>'+esc(m.name)+userTick(m)+founderBadge(m)+"</h3><p>@"+esc(m.username)+" · View your profile</p></div>"+icon("chev",20)+"</section>"+
   '<div class="card" style="overflow:hidden">'+
   setRow("bell","Notifications",(unreadNotifs(m.id)+systemNotifs(m).length)+" unread","","nav-notifications")+
+  setRow("phone","Call history","All, missed, incoming and outgoing calls","","nav-calls")+
   setRow("flag","Official Sanewise page","How to use Sanewise and invite your people","","nav-page")+
   (pg&&canManagePage(m,pg)?setRow("sliders","Manage Page","Official posts — owner and admins only","","nav-manage-page"):"")+
   setRow("bookmark","Saved posts","Posts you kept on this device","","nav-saved")+
@@ -3679,7 +3752,7 @@ async function enterSession(authUser,draft){
  upsertUser(mapProfile(profile));
  if(DB.lastRealUser!==authUser.id){
   DB.lastRealUser=authUser.id;DB.messages={};DB.groupMessages={};DB.friendships=[];DB.requests=[];
-  DB.posts=[];DB.groups=[];DB.stories=[];DB.notifications={};DB.pages=[];DB.pagePosts=[];DB.users=DB.users.filter(function(u){return u.id===authUser.id});server.sig=null;server.postsLoaded=false;server.pagesLoaded=false;
+  DB.posts=[];DB.groups=[];DB.stories=[];DB.notifications={};DB.callHistory=[];DB.pages=[];DB.pagePosts=[];DB.users=DB.users.filter(function(u){return u.id===authUser.id});server.sig=null;server.postsLoaded=false;server.pagesLoaded=false;
  }
  DB.session=authUser.id;saveDB();render();startLive();syncPushSubscription();syncNativeSession();startPresenceHeartbeat();applyNotificationTarget();setTimeout(function(){var mm=me();if(mm)flagDuplicateName(mm,"existing-account")},2500);
  var changed=await loadServerData();
@@ -3956,45 +4029,28 @@ function applyServerData(d){
   if(share&&myPostIds[share.id])
    addNotif("share_"+r.id,"share",r.author_id,"<b>"+nameOf(r.author_id,r.author_name)+"</b> shared your post.",r.created_at?new Date(r.created_at).getTime():Date.now());
  });
- var latestMsgBySender={};
  (messages||[]).forEach(function(r){
   if(r.receiver_id!==myId)return;
   var body=String(r.body||"");
-  if(body.indexOf("__SANE_REACT__")===0)return;
-  var ts=r.created_at?new Date(r.created_at).getTime():Date.now();
-  if(body.indexOf("__SANE_GROUP_REQUEST__")===0){
-   var gName=body.split(":").slice(2).join(":")||"your group";
-   addNotif("greq_"+r.id,"group",r.sender_id,"<b>"+nameOf(r.sender_id,r.sender_name)+"</b> requested to join <b>"+esc(gName)+"</b>.",ts);
-   return;
-  }
-  if(body.indexOf("__SANE_GROUP_")===0)return;
-  if(!latestMsgBySender[r.sender_id]||ts>latestMsgBySender[r.sender_id].ts)latestMsgBySender[r.sender_id]={row:r,ts:ts};
+  if(body.indexOf("__SANE_GROUP_REQUEST__")!==0)return;
+  var gName=body.split(":").slice(2).join(":")||"your group";
+  addNotif("greq_"+r.id,"group",r.sender_id,"<b>"+nameOf(r.sender_id,r.sender_name)+"</b> requested to join <b>"+esc(gName)+"</b>.",
+   r.created_at?new Date(r.created_at).getTime():Date.now());
  });
- Object.keys(latestMsgBySender).forEach(function(senderId){
-  var item=latestMsgBySender[senderId];
-  addNotif("msg_"+item.row.id,"message",senderId,"<b>"+nameOf(senderId,item.row.sender_name)+"</b> sent you "+(item.row.audio_url?"a voice note":"a message")+".",item.ts);
- });
- var latestGroupMsgByGroup={};
- (groupMessages||[]).forEach(function(r){
-  if(r.sender_id===myId)return;
-  var ts=r.created_at?new Date(r.created_at).getTime():Date.now();
-  if(!latestGroupMsgByGroup[r.group_id]||ts>latestGroupMsgByGroup[r.group_id].ts)
-   latestGroupMsgByGroup[r.group_id]={row:r,ts:ts};
- });
- Object.keys(latestGroupMsgByGroup).forEach(function(gid){
-  var item=latestGroupMsgByGroup[gid];
-  var grp=groupById(gid);
-  notifs.push({id:"gmsg_"+item.row.id,type:"group",fromId:item.row.sender_id,groupId:gid,
-   text:"<b>"+nameOf(item.row.sender_id,item.row.sender_name)+"</b> sent "+(item.row.audio_url?"a voice note":"a message")+
-    " in <b>"+esc(grp?grp.name:"your group")+"</b>.",
-   ts:item.ts,read:!!readMap["gmsg_"+item.row.id]});
- });
- (calls||[]).forEach(function(row){
-  if(row.receiver_id===myId&&String(row.status||"").toLowerCase()==="missed"){
-   var cts=row.created_at?new Date(row.created_at).getTime():Date.now();
-   addNotif("missed_"+row.id,"call",row.caller_id,"<b>"+nameOf(row.caller_id,row.caller_name)+"</b> called you — missed voice call.",cts);
-  }
- });
+ /* Chat alerts (direct/group messages and missed calls) live in Chats
+    only — never in the main Notifications list or its badge. */
+ if(calls){
+  DB.callHistory=calls.map(function(row){
+   var outgoing=row.caller_id===myId;
+   var status=String(row.status||"").toLowerCase();
+   return {id:row.id,peerId:outgoing?row.receiver_id:row.caller_id,
+    peerName:outgoing?(row.receiver_name||""):(row.caller_name||""),
+    direction:outgoing?"outgoing":"incoming",status:status,
+    missed:!outgoing&&status==="missed",
+    video:row.kind==="video"||!!(row.offer&&row.offer.video),
+    ts:row.created_at?new Date(row.created_at).getTime():Date.now()};
+  }).sort(function(a,b){return b.ts-a.ts});
+ }
  var myGroupIds={};(groups||[]).forEach(function(g){if(g.owner_id===myId)myGroupIds[g.id]=g.name});
  (groupMembers||[]).forEach(function(r){
   if(myGroupIds[r.group_id]&&r.user_id!==myId&&String(r.status||"").toLowerCase()!=="pending")
@@ -4043,7 +4099,7 @@ async function loadServerData(){
    sb.from("group_messages").select("*").order("created_at",{ascending:false}).limit(200),
    sb.from("profiles").select("id,created_at").order("created_at",{ascending:true}).limit(1),
    sb.from("story_views").select("*").order("created_at",{ascending:false}).limit(400),
-   sb.from("calls").select("*").or("caller_id.eq."+myId+",receiver_id.eq."+myId).limit(50),
+   sb.from("calls").select("*").or("caller_id.eq."+myId+",receiver_id.eq."+myId).order("created_at",{ascending:false}).limit(100),
    sb.from("pages").select("*").order("created_at",{ascending:true}).limit(20),
    sb.from("page_posts").select("*").order("created_at",{ascending:true}).limit(200),
    sb.from("page_follows").select("*").limit(400)
@@ -5498,6 +5554,8 @@ document.addEventListener("click",async function(e){
     '<button class="btn btn-primary" data-action="close-modal">Got it</button>');
    break}
   case "nav-notifications":go("notifications");break;
+  case "nav-calls":go("calls");break;
+  case "call-tab":ui.callTab=id;render(true);break;
   case "nav-saved":go("saved");break;
   case "nav-groups":go("groups");break;
   case "nav-apps":go("apps");break;
@@ -5674,6 +5732,7 @@ document.addEventListener("click",async function(e){
    ui.chatWith=id;ui.chatGroupId=null;ui.view="chat";ui.emojiOpen=false;ui.replyTo=null;ui.msgMenu=null;
    markThreadRead(id);
    var key2=convKey(m.id,id);(DB.messages[key2]||[]).forEach(function(x){if(x.from!==m.id&&DB.readMsgIds.indexOf(x.id)<0)DB.readMsgIds.push(x.id)});
+   missedCallsWith(m.id,id).forEach(function(c){if(DB.readMsgIds.indexOf("call_"+c.id)<0)DB.readMsgIds.push("call_"+c.id)});
    (DB.notifications[m.id]||[]).forEach(function(n){if(n.type==="message"&&n.fromId===id){n.read=true;(DB.notifRead[m.id]||(DB.notifRead[m.id]={}))[n.id]=true}});
    saveDB();render();var ct=document.getElementById("chat-text");if(ct&&window.innerWidth>820)ct.focus();break}
   case "open-group-chat":{ui.threadLimit=80;
