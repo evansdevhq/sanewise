@@ -879,7 +879,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.14-ai-support";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.15-privacy-search";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1500,14 +1500,38 @@ function pwMeterHTML(pw){
 }
 function blockedIds(m){return (m&&DB.blocked[m.id])||[]}
 function isBlocked(m,id){return blockedIds(m).indexOf(id)>-1}
+/* Privacy rule (Evans, 29 Dec 2026): people are not browsable.
+   You only find a person by searching their name or username, and
+   until they accept your request you see only a minimal card - no
+   profile, posts, photos, friends, bio or chat. Friends, your own
+   profile and admin moderation are unchanged. Pages and groups keep
+   their own rules. */
+function canViewProfile(m,uid){
+ if(!m||!uid)return false;
+ if(uid===m.id)return true;
+ if(isAdmin(m))return true;
+ return isFriend(m.id,uid);
+}
 function canSeePostsOf(m,authorId){
  if(!m||authorId===m.id)return true;
  if(isBlocked(m,authorId))return false;
- var a=userById(authorId);
- if(a&&a.isPrivate&&!isFriend(m.id,authorId))return false;
- return true;
+ if(isAdmin(m))return true;
+ return isFriend(m.id,authorId);
 }
-function visiblePost(m,p){return canSeePostsOf(m,p.authorId)}
+function visiblePost(m,p){
+ if(p.pageId)return !isBlocked(m,p.authorId);
+ return canSeePostsOf(m,p.authorId);
+}
+function minimalPersonCard(m,u){
+ var r=reqBetween(m.id,u.id);
+ var btn;
+ if(u.id===m.id)btn='<button class="btn btn-soft btn-sm" data-action="open-profile" data-id="'+u.id+'">Your profile</button>';
+ else if(isFriend(m.id,u.id)||isAdmin(m))btn='<button class="btn btn-soft btn-sm" data-action="open-profile" data-id="'+u.id+'">View profile</button>';
+ else if(r&&r.from===m.id)btn='<button class="btn btn-grey btn-sm" data-action="cancel-request" data-id="'+u.id+'">Request sent</button>';
+ else if(r&&r.to===m.id)btn='<button class="btn btn-primary btn-sm" style="width:auto" data-action="accept-request" data-id="'+u.id+'">Accept</button><button class="btn btn-grey btn-sm" data-action="decline-request" data-id="'+u.id+'">Decline</button>';
+ else btn='<button class="btn btn-primary btn-sm" style="width:auto" data-action="add-friend" data-id="'+u.id+'">'+icon("userplus",16)+'Add friend</button>';
+ return '<div class="person-row">'+avatar(u,52,false)+'<div class="info"><b>'+esc(u.name)+'</b>'+userTick(u)+'<small>@'+esc(u.username)+'</small></div><div class="acts">'+btn+'</div></div>';
+}
 function avatar(u,size,clickable){if(!u)return"";size=size||42;var g=AV_GRADS[Math.abs(u.color||0)%AV_GRADS.length]||AV_GRADS[0];
  var photoUrl=safeImgUrl(u.photo);
  var inner=photoUrl?'<img loading="lazy" decoding="async" src="'+esc(photoUrl)+'" alt="'+esc(u.name)+'">':esc(initials(u.name));
@@ -1879,10 +1903,8 @@ function appHTML(m){
   (function(){var fr=friendsOf(m.id).map(userById).filter(Boolean);
    return fr.length?fr.map(function(u){return '<button class="contact-row" data-action="open-chat" data-id="'+u.id+'">'+avatar(u,38,false)+"<span>"+esc(u.name)+'</span><span style="margin-left:auto;color:var(--muted);font-size:12px;font-weight:600">@'+esc(u.username)+"</span></button>"}).join(""):
    '<p style="color:var(--muted);font-size:13.5px;padding:2px 12px 6px;margin:0">No friends yet.</p><button class="contact-row" data-action="nav" data-view="friends" style="color:var(--brand)">'+icon("userplus",18)+"<span>Find your first friend</span></button>"})()+
-  '<div class="side-title">People on Sanewise</div>'+
-  (function(){var sug=DB.users.filter(function(u){return u.id!==m.id&&!isFriend(m.id,u.id)}).slice(0,4);
-   return sug.length?sug.map(function(u){return '<button class="contact-row" data-action="open-profile" data-id="'+u.id+'">'+avatar(u,38,false)+"<span>"+esc(u.name)+"</span></button>"}).join(""):
-   '<p style="color:var(--muted);font-size:13.5px;padding:2px 12px;margin:0">You are among the very first here. Invite your people to create their accounts.</p>'})()+
+  '<div class="side-title">Find people</div>'+
+  '<p style="color:var(--muted);font-size:13.5px;padding:2px 12px;margin:0">People are private on Sanewise. Search a name or username above to find someone you know, then send them a request.</p>'+
   "</aside></div>"+
   '<nav class="bottom-nav">'+nav.map(function(n){return '<button class="'+(ui.view===n[0]||(n[0]==="menu"&&["notifications","calls","saved","settings","apps","profile","help","page","manage-page","privacy"].indexOf(ui.view)>-1)?"on":"")+'" data-action="nav" data-view="'+n[0]+'">'+icon(n[1],22)+"<span>"+n[2]+"</span>"+(n[3]?'<span class="badge">'+n[3]+"</span>":"")+"</button>"}).join("")+"</nav>";
 }
@@ -1913,8 +1935,7 @@ function searchResultsHTML(m){
  return '<div class="search-results">'+
   ((r.pages||[]).length?'<div class="search-sec">Official page</div>'+r.pages.slice(0,2).map(function(pg){
     return '<button class="contact-row" data-action="nav" data-view="page"><span class="logo-mark sm">S</span><span><b>'+esc(pg.name)+'</b>'+verifiedTick(pg.verificationColor||"pink",15,"Official Sanewise page")+'<small style="display:block;color:var(--muted);font-weight:500">@'+esc(pg.username)+' · Official page</small></span></button>'}).join(""):"")+
-  (r.people.length?'<div class="search-sec">People</div>'+r.people.slice(0,5).map(function(u){
-    return '<button class="contact-row" data-action="open-profile" data-id="'+u.id+'">'+avatar(u,38,false)+"<span><b>"+esc(u.name)+"</b>"+userTick(u,15)+founderBadge(u)+'<small style="display:block;color:var(--muted);font-weight:500">@'+esc(u.username)+" · "+activityLabel(u)+"</small></span></button>"}).join(""):"")+
+  (r.people.length?'<div class="search-sec">People</div>'+r.people.slice(0,5).map(function(u){return minimalPersonCard(m,u)}).join(""):"")+
   (r.groups.length?'<div class="search-sec">Groups</div>'+r.groups.slice(0,3).map(function(g){
     return '<button class="contact-row" data-action="open-group" data-id="'+g.id+'"><span class="avatar" style="width:38px;height:38px;background:linear-gradient(135deg,'+AV_GRADS[g.color][0]+","+AV_GRADS[g.color][1]+')">'+esc(initials(g.name))+"</span><span><b>"+esc(g.name)+'</b><small style="display:block;color:var(--muted);font-weight:500">'+(g.privacy==="private"?"Private group":"Public group")+" · "+g.members.length+" members</small></span></button>"}).join(""):"")+
   (r.posts.length?'<div class="search-sec">Posts</div>'+r.posts.slice(0,3).map(function(p){var a=userById(p.authorId);
@@ -1927,7 +1948,7 @@ function searchHTML(m){
  return '<div class="section-head"><div><h2>Search</h2><p>People, posts, groups and pages matching "'+esc(q)+'"</p></div></div>'+
   ((r.pages||[]).length?'<h3 style="margin:6px 2px 10px">Official page</h3><div class="card" style="overflow:hidden;margin-bottom:18px">'+r.pages.map(function(pg){
     return '<button class="official-strip" data-action="nav" data-view="page"><span class="logo-mark sm">S</span><span class="info"><b>'+esc(pg.name)+'</b>'+verifiedTick(pg.verificationColor||"pink",16,"Official Sanewise page")+'<small>@'+esc(pg.username)+' · '+esc(pg.desc||"The official page of Sanewise by Sane.")+'</small></span>'+icon("chev",19)+'</button>'}).join("")+"</div>":"")+
-  (r.people.length?'<h3 style="margin:6px 2px 10px">People</h3><div class="card" style="margin-bottom:18px">'+r.people.map(function(u){return personRow(m,u,"@"+u.username+" · "+activityLabel(u))}).join("")+"</div>":"")+
+  (r.people.length?'<h3 style="margin:6px 2px 10px">People</h3><div class="card" style="margin-bottom:18px">'+r.people.map(function(u){return minimalPersonCard(m,u)}).join("")+"</div>":"")+
   (r.groups.length?'<h3 style="margin:6px 2px 10px">Groups</h3><div class="grid-cards" style="margin-bottom:18px">'+r.groups.map(function(g){return groupCard(m,g)}).join("")+"</div>":"")+
   (r.posts.length?'<h3 style="margin:6px 2px 10px">Posts</h3>'+r.posts.map(function(p){return postHTML(m,p)}).join(""):"")+
   (!r.people.length&&!r.groups.length&&!r.posts.length&&!(r.pages||[]).length?
@@ -2336,11 +2357,12 @@ function friendButtons(m,u){
  return '<button class="btn btn-primary btn-sm" style="width:auto" data-action="add-friend" data-id="'+u.id+'">'+icon("userplus",16)+"Add friend</button>";
 }
 function personRow(m,u,sub){
- return '<div class="person-row">'+avatar(u,52)+'<div class="info"><b data-action="open-profile" data-id="'+u.id+'">'+esc(u.name)+"</b>"+userTick(u)+founderBadge(u)+"<small>"+esc(sub||("@"+u.username))+'</small></div><div class="acts">'+friendButtons(m,u)+"</div></div>";
+ var can=canViewProfile(m,u.id);
+ return '<div class="person-row">'+avatar(u,52,can)+'<div class="info"><b'+(can?' data-action="open-profile" data-id="'+u.id+'"':"")+'>'+esc(u.name)+"</b>"+userTick(u)+founderBadge(u)+"<small>"+esc(sub||("@"+u.username))+'</small></div><div class="acts">'+friendButtons(m,u)+"</div></div>";
 }
 function friendsHTML(m){
  var reqs=incomingReqs(m.id),friends=friendsOf(m.id).map(userById).filter(Boolean);
- var suggestions=DB.users.filter(function(u){return u.id!==m.id&&!isFriend(m.id,u.id)});
+ var suggestions=[];
  var body="";
  if(ui.friendTab==="requests"){
   body=reqs.length?'<div class="card">'+reqs.map(function(r){var u=userById(r.from);return u?personRow(m,u,"Sent you a request · "+timeAgo(r.ts)):""}).join("")+"</div>":
@@ -2349,8 +2371,7 @@ function friendsHTML(m){
   body=friends.length?'<div class="card">'+friends.map(function(u){return personRow(m,u)}).join("")+"</div>":
    '<div class="card empty"><div class="big-ic">'+icon("users",30)+"</div><h3>No friends yet</h3><p>Find people you know and send them a request.</p></div>";
  }else{
-  body=suggestions.length?'<div class="card">'+suggestions.map(function(u){return personRow(m,u)}).join("")+"</div>":
-   '<div class="card empty"><div class="big-ic">'+icon("users",30)+"</div><h3>No one else here yet</h3><p>You are early on Sanewise. When your people create their accounts, they will appear here so you can add, message and call them.</p></div>";
+  body='<div class="card card-pad"><h3 style="margin:0 0 8px">Find people by search</h3><p style="color:var(--muted);margin:0 0 12px">People are private on Sanewise, so there is no list to browse. Type the exact name or username of someone you know, then send them a request. Their profile stays hidden until they accept.</p><div class="search-box" style="position:relative">'+icon("search",18)+'<input id="people-search" placeholder="Search name or username" value="'+esc(ui.searchQ)+'" autocomplete="off" aria-label="Search people by name or username">'+(ui.searchQ?searchResultsHTML(m):"")+"</div></div>";
  }
  return '<div class="section-head"><div><h2>Friends</h2><p>'+friends.length+(friends.length===1?' friend':' friends')+'</p></div></div>'+
   '<div class="tabs">'+
@@ -2436,6 +2457,12 @@ function groupDetailHTML(m,gid){
 }
 function profileHTML(m,uid2){
  var u=userById(uid2);if(!u)return '<div class="card empty"><h3>Person not found</h3></div>';
+ if(!canViewProfile(m,u.id)){
+  return '<section class="card card-pad" style="text-align:center">'+avatar(u,84,false)+
+   '<h2 style="margin:12px 0 2px">'+esc(u.name)+userTick(u,20)+'</h2><div class="uname">@'+esc(u.username)+'</div>'+
+   '<p style="color:var(--muted);margin:14px auto;max-width:420px">'+icon("lock",16)+' This profile is private. Send '+esc(u.name.split(" ")[0])+' a friend request. If they accept, you will be able to see their profile and posts and message them.</p>'+
+   '<div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap">'+friendButtons(m,u)+'</div></section>';
+ }
  var own=u.id===m.id;var gr=AV_GRADS[u.cover%AV_GRADS.length];
  var coverPhoto=safeImgUrl(u.coverPhoto);
  var privateLocked=!!(u.isPrivate&&!own&&!isFriend(m.id,u.id));
@@ -2459,8 +2486,8 @@ function profileHTML(m,uid2){
     '<button class="btn btn-primary" style="width:auto" data-action="edit-profile">'+icon("edit",17)+'Edit profile</button>'+
     (officialPage()&&canManagePage(m,officialPage())?'<button class="btn btn-soft" data-action="nav" data-view="manage-page">'+icon("flag",17)+'Manage Page</button>':"")+
     '<button class="btn btn-grey" data-action="nav" data-view="settings">'+icon("sliders",17)+'Settings</button><button class="btn btn-soft" data-action="share-profile" data-id="'+u.id+'">'+icon("share",17)+'Share</button>':
-    friendButtons(m,u)+(!isFriend(m.id,u.id)?'<button class="btn btn-grey" data-action="open-chat" data-id="'+u.id+'">'+icon("chat",17)+'Message</button>':'')+
-    (isBlocked(m,u.id)?'':'<button class="btn btn-soft" data-action="voice-call" data-id="'+u.id+'">'+icon("phone",17)+'Voice call</button>')+'<button class="btn btn-soft" data-action="share-profile" data-id="'+u.id+'">'+icon("share",17)+'Share</button>')+
+    friendButtons(m,u)+
+    ((isFriend(m.id,u.id)&&!isBlocked(m,u.id))?'<button class="btn btn-soft" data-action="voice-call" data-id="'+u.id+'">'+icon("phone",17)+'Voice call</button>':'')+'<button class="btn btn-soft" data-action="share-profile" data-id="'+u.id+'">'+icon("share",17)+'Share</button>')+
   "</div></div>"+
   '<div class="stat-row" style="border-top:1px solid var(--line)"><div><b>'+(privateLocked?'—':posts.length)+'</b><small>Posts</small></div><div><b>'+(privateLocked?'—':friends.length)+'</b><small>Friends</small></div><div><b>'+groupCount+'</b><small>Groups</small></div></div></section>'+
   (friends.length?'<section class="card card-pad"><h3 style="margin:0 0 13px">Friends</h3><div style="display:flex;gap:14px;flex-wrap:wrap">'+friends.slice(0,8).map(function(id){var f=userById(id);return f?'<span style="text-align:center;width:64px">'+avatar(f,54)+'<small style="display:block;margin-top:5px;font-weight:600">'+esc(f.name.split(' ')[0])+'</small></span>':''}).join("")+"</div></section>":"")+
@@ -5731,7 +5758,11 @@ document.addEventListener("click",async function(e){
    await loadServerData();
    closeModal();render(true);toast("Post deleted from the server");break}
   case "show-earlier-msgs":{ui.threadLimit=(ui.threadLimit||80)+80;render(true);break}
-  case "open-chat":{ui.threadLimit=80;
+  case "open-chat":{
+   var chatTarget=userById(id);
+   var hasHistory=!!(DB.messages[convKey(m.id,id)]||[]).length;
+   if(chatTarget&&!canViewProfile(m,id)&&!hasHistory){toast("Send "+chatTarget.name.split(" ")[0]+" a friend request first. You can message them after they accept.");break}
+   ui.threadLimit=80;
    ui.chatWith=id;ui.chatGroupId=null;ui.view="chat";ui.emojiOpen=false;ui.replyTo=null;ui.msgMenu=null;
    markThreadRead(id);
    var key2=convKey(m.id,id);(DB.messages[key2]||[]).forEach(function(x){if(x.from!==m.id&&DB.readMsgIds.indexOf(x.id)<0)DB.readMsgIds.push(x.id)});
@@ -6322,7 +6353,11 @@ document.addEventListener("click",async function(e){
    closeModal();ui.groupInfoId=null;
    await loadServerData();go("chat");toast("You left the group");
    break}
-  case "voice-call":startVoiceCall(id);break;
+  case "voice-call":{
+   var callTarget=userById(id);
+   var callHistory=!!(DB.messages[convKey(m.id,id)]||[]).length;
+   if(callTarget&&!canViewProfile(m,id)&&!callHistory){toast("You can call "+callTarget.name.split(" ")[0]+" after they accept your friend request.");break}
+   startVoiceCall(id);break}
   case "call-accept":acceptVoiceCall();break;
   case "call-message-instead":{var mp=voiceCall.peerId;await endVoiceCall("declined",true);if(mp){ui.chatWith=mp;ui.chatGroupId=null;go("chat")}break}
   case "call-decline":declineVoiceCall();break;
@@ -6482,6 +6517,13 @@ document.addEventListener("input",function(e){
   clearTimeout(ui.__searchTimer);ui.__searchTimer=setTimeout(function(){
    render(true);var inp=document.getElementById("global-search");
    if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(err){}}
+  },140);
+ }
+ if(e.target.id==="people-search"){
+  ui.searchQ=e.target.value;var ppos=e.target.selectionStart;
+  clearTimeout(ui.__searchTimer);ui.__searchTimer=setTimeout(function(){
+   render(true);var pinp=document.getElementById("people-search");
+   if(pinp){pinp.focus();try{pinp.setSelectionRange(ppos,ppos)}catch(err){}}
   },140);
  }
  if(e.target.id==="group-add-search"){
