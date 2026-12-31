@@ -1,7 +1,7 @@
 /* Sanewise service worker: offline shell + Web Push.
    Scope is confined to ./ by registration in index.html, so sibling
    sites on evansdevhq.github.io are never captured. */
-const CACHE = 'sanewise-v45-2027-search-rpc';
+const CACHE = 'sanewise-v46-2027-stable-friendly';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -38,7 +38,7 @@ self.addEventListener('fetch', (event) => {
          the old cached index on the next open instead of lingering in
          the Android WebView. Cache is only the offline fallback. */
       if (!cached) return network.then((r) => r || cache.match('./index.html'));
-      const timeout = new Promise((res) => setTimeout(() => res(null), 900));
+      const timeout = new Promise((res) => setTimeout(() => res(null), 700));
       return Promise.race([network, timeout]).then((r) => r || cached);
     })
   );

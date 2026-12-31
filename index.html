@@ -50,8 +50,8 @@
 <link rel="apple-touch-icon" data-fallback="1" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%235b3df0%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2758%27 font-family=%27Arial%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3ES%3C/text%3E%3C/svg%3E">
 <title>Sanewise by Sane — Chat, Post and Connect with Your People</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" integrity="sha384-YieCqqg9gQufX7+5HcFvCEg/n3KUEdl8/Jb+A6J0npf1mB740VayvwKjTrtCeUoy" crossorigin="anonymous"></script>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" integrity="sha384-YieCqqg9gQufX7+5HcFvCEg/n3KUEdl8/Jb+A6J0npf1mB740VayvwKjTrtCeUoy" crossorigin="anonymous"></script>
 <style>
 :root{
   --bg:#f4f1fb; --card:#ffffff; --text:#1b1633; --muted:#5d5678; --line:#e4def2;
@@ -879,7 +879,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.17-search-rpc";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.18-stable-friendly";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1063,7 +1063,7 @@ window.addEventListener("sanewise-update-progress",function(e){
  var bar=el.querySelector(".ub-bar"),fill=el.querySelector(".ub-fill"),small=el.querySelector("small");
  if(bar)bar.style.display="block";
  if(fill&&typeof d.pct==="number")fill.style.width=Math.max(0,Math.min(100,d.pct))+"%";
- if(small&&d.message)small.textContent=d.message;
+ if(small&&d.message&&!TECH_ERR.test(String(d.message)))small.textContent=d.message;
  if(d.done||d.error)setTimeout(hideUpdateBanner,d.error?6000:1500);
 });
 async function applyWebUpdate(){
@@ -1537,18 +1537,34 @@ function avatar(u,size,clickable){if(!u)return"";size=size||42;var g=AV_GRADS[Ma
  var photoUrl=safeImgUrl(u.photo);
  var inner=photoUrl?'<img loading="lazy" decoding="async" src="'+esc(photoUrl)+'" alt="'+esc(u.name)+'">':esc(initials(u.name));
  return '<span class="avatar-wrap"><span class="avatar" '+(clickable===false?"":'data-action="open-profile" data-id="'+u.id+'" role="button" aria-label="'+esc(u.name)+'"')+' style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.38)+'px;background:linear-gradient(135deg,'+g[0]+","+g[1]+')">'+inner+"</span>"+(size>=34&&activeRecently(u)?'<span class="presence-dot" title="Active recently on Sanewise"></span>':"")+"</span>"}
+/* Users must never see raw server/database messages or codes. Every
+   error shown on screen passes through here; the original detail is
+   logged to the console only, for support and debugging. */
+var TECH_ERR=/schema|column|relation|row-level|rls|policy|duplicate key|unique constraint|violates|foreign key|not-null|check constraint|pgrst|postgrest|postgres|supabase|jwt|token|bucket|storage|function .* does not exist|does not exist|permission denied|insufficient|syntax|invalid input|uuid|json|http\s?\d{3}|status\s?\d{3}|\b[45]\d{2}\b|failed to fetch|networkerror|load failed|aborterror|typeerror|referenceerror|undefined|null|stack|at\s+\w+\s*\(|\.js:\d+|error code|code[:=]\s*\w+/i;
 function friendlyErrorText(msg,fallback){
- msg=String(msg||"");
- if(/schema cache|column .* does not exist|relation .* does not exist|row-level security|duplicate key|violates|PGRST|JWT|failed to fetch|networkerror|load failed/i.test(msg))
+ var raw=String(msg==null?"":msg).trim();
+ if(!raw)return fallback||"Something went wrong. Please try again.";
+ if(/invalid login|invalid credentials|wrong password/i.test(raw))return "Wrong email or password. Check both and try again, or create an account if you are new.";
+ if(/email not confirmed|not confirmed|confirm your email/i.test(raw))return "Please confirm your email first. Open the verification link we sent you, then log in.";
+ if(/already registered|already exists|user already/i.test(raw))return "An account with this email already exists. Log in instead.";
+ if(/password should|password.*(least|characters|weak|short)|weak password/i.test(raw))return "Please choose a stronger password with at least 8 characters.";
+ if(/rate limit|too many|for security purposes|seconds before/i.test(raw))return "Too many attempts. Please wait a few minutes, then try again.";
+ if(/timeout|timed out|taking too long/i.test(raw))return "This is taking too long. Your connection may be slow. Please try again.";
+ if(/failed to fetch|networkerror|load failed|network|offline|connection/i.test(raw))return "We could not reach Sanewise. Please check your data or Wi-Fi and try again.";
+ if(/row-level|rls|policy|permission denied|not allowed|unauthorized|forbidden|jwt|token/i.test(raw))return fallback||"You do not have access to do that. If this keeps happening, please try again later.";
+ if(/duplicate|unique|already/i.test(raw))return fallback||"That is already saved. There is nothing more to do.";
+ if(TECH_ERR.test(raw)){
+  try{console.warn("Sanewise:",raw)}catch(e){}
+  var prefix=raw.split(":")[0].trim();
+  if(prefix&&prefix.length>=4&&prefix.length<64&&!TECH_ERR.test(prefix)&&/^[A-Za-z][A-Za-z ,.'\u2019-]+$/.test(prefix))
+   return prefix.replace(/\.*$/,"")+". Please check your connection and try again.";
   return fallback||"Something went wrong. Please check your connection and try again.";
- return msg;
+ }
+ if(raw.length>180){try{console.warn("Sanewise:",raw)}catch(e){}return fallback||"Something went wrong. Please try again."}
+ return raw;
 }
 function toast(msg,action,id){
- msg=String(msg||"");
- if(/schema cache|column .* does not exist|relation .* does not exist|row-level security|duplicate key|violates|PGRST|JWT|failed to fetch|networkerror|load failed/i.test(msg)){
-  var prefix=msg.split(":")[0].trim();
-  msg=(prefix&&prefix.length<70?prefix+". ":"")+"Please check your connection and try again.";
- }
+ msg=friendlyErrorText(msg);
  var r=document.getElementById("toast-root");
  var t=document.createElement("div");t.className="toast";t.setAttribute("role","status");
  if(action){t.setAttribute("data-action",action);if(id){t.setAttribute("data-id",id);t.setAttribute("data-view",id)}t.style.cursor="pointer"}
@@ -1636,7 +1652,7 @@ async function enablePushNotifications(){
    :"Notifications allowed on this phone. Server registration is not ready yet, so closed-app alerts cannot arrive until setup is finished.");
  }catch(e){
   console.warn("Enable push:",e);
-  toast("Notifications could not be turned on: "+(e&&e.message?e.message:"please try again"));
+  try{console.warn("Notifications:",e)}catch(_e){}toast("Notifications could not be turned on. Please check your browser notification settings and try again.");
  }
  render(true);
 }
@@ -4386,6 +4402,7 @@ function makeServerClient(){
    leaving the login button dead until a manual reload. */
 function ensureServerClient(){
  if(makeServerClient())return Promise.resolve(true);
+ if(!server.libWaited){server.libWaited=true;return new Promise(function(res){var t=0;var iv=setInterval(function(){t+=120;if(makeServerClient()){clearInterval(iv);res(true)}else if(t>=2400){clearInterval(iv);res(ensureServerClient())}},120)})}
  if(server.libPromise)return server.libPromise;
  server.libPromise=(async function(){
   for(var i=0;i<SB_LIB_SOURCES.length;i++){
@@ -4405,6 +4422,7 @@ function setAuthBusy(busy,label){
  if(btn){btn.disabled=busy;if(label)btn.textContent=label}
 }
 function showAuthError(msg,focusId){
+ msg=msg?friendlyErrorText(msg,"We could not complete that. Please check your details and try again."):"";
  ui.authErr=msg;
  var el=document.getElementById("auth-err");
  if(el){el.textContent=msg}else{render()}
@@ -4463,7 +4481,7 @@ async function checkSession(){
 async function initServer(){
  if(server.initPromise)return server.initPromise;
  server.initPromise=(async function(){
-  setTimeout(function(){if(server.checkingSession&&!server.user){server.checkingSession=false;if(!me())render()}},6000);
+  setTimeout(function(){if(server.checkingSession&&!server.user){server.checkingSession=false;if(!me())render()}},4000);
   var ok=await ensureServerClient();
   if(!ok){
    /* Show the login form right away (never trap people on a spinner) and
@@ -4496,7 +4514,8 @@ async function startVoiceNote(){
  try{
   voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
  }catch(e){
-  toast("Microphone blocked. Allow microphone access in your browser settings, then try again.");
+  try{console.warn("Voice note microphone:",e)}catch(_e){}
+  toast(e&&e.name==="NotFoundError"?"No microphone was found on this device.":"Microphone blocked. Allow microphone access in your browser settings, then try again.");
   return;
  }
  var mime="";
@@ -6668,7 +6687,7 @@ document.addEventListener("submit",async function(e){
   var res2=await withTimeout(sb.auth.signUp({email:email,password:pass2,options:{emailRedirectTo:"https://evansdevhq.github.io/sanewise/",data:{username:username,full_name:name}}}),25000);
   if(res2.error){
    if(/already registered|already exists/i.test(res2.error.message))ui.regErr.email="An account with this email already exists. Log in instead.";
-   else if(/password/i.test(res2.error.message))ui.regErr.pass=res2.error.message;
+   else if(/password/i.test(res2.error.message))ui.regErr.pass=friendlyErrorText(res2.error.message,"Please choose a stronger password with at least 8 characters.");
    else ui.regErr.email=res2.error.message;
    render();return;
   }
@@ -6704,7 +6723,7 @@ document.addEventListener("submit",async function(e){
   var newBio=String(fd.get("bio")||"").trim();
   var newUsername=String(fd.get("username")||m.username).trim().toLowerCase().replace(/[^a-z0-9_.]/g,"");
   var errEl2=document.getElementById("edit-profile-err");
-  function editErr(msg){if(errEl2)errEl2.textContent=msg;toast(msg)}
+  function editErr(msg){msg=friendlyErrorText(msg,"Your profile was not saved. Please try again.");if(errEl2)errEl2.textContent=msg;toast(msg)}
   if(newUsername.length<3){editErr("Username needs at least 3 characters.");return}
   if(isReservedUsername(newUsername)&&String(server.user&&server.user.email||"").toLowerCase()!==ADMIN_EMAIL){
    editErr("@"+newUsername+" is reserved by Sane. Choose another.");return;
@@ -6754,7 +6773,7 @@ document.addEventListener("submit",async function(e){
   var check=await sb.auth.signInWithPassword({email:server.user.email,password:cur});
   if(check.error){errEl.textContent="Current password is wrong.";return}
   var updPw=await sb.auth.updateUser({password:next});
-  if(updPw.error){errEl.textContent=updPw.error.message;return}
+  if(updPw.error){errEl.textContent=friendlyErrorText(updPw.error.message,"Your password was not changed. Please try again.");return}
   closeModal();toast("Password updated");
  }
  else if(formId==="story-form"&&m){
@@ -8436,5 +8455,21 @@ if(typeof viewHTML==="function"){
 })();
 </script>
 
+
+<style>
+/* 2027.5.18 stability pass: steady layout, easier taps, calmer motion */
+html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+.main-col,.chat-scroll,.modal-sheet{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+.post-media img,.post-media video{width:100%;aspect-ratio:4/3;max-height:520px;object-fit:cover;background:var(--input);border-radius:12px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.icon-btn,.chat-input button,.msg-act{min-width:44px;min-height:44px}
+.conv-row,.notif-row,.person-row,.set-row{min-height:56px}
+.btn{min-height:46px}
+button:active,[data-action]:active{transform:none}
+.toast{max-width:min(92vw,480px);overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
 </body>
 </html>

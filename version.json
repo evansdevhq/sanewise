@@ -1,7 +1,7 @@
 {
-  "webVersion": "2027.5.17-search-rpc",
+  "webVersion": "2027.5.18-stable-friendly",
   "androidVersion": "10.2.0",
   "androidVersionCode": 12,
   "apkUrl": "https://evansdevhq.github.io/sanewise/Sanewise.apk",
-  "notes": "People search now asks the server (sane_search_people) so new people stay findable after the database privacy lock; initials-only non-friend results with Add friend, no photo or presence. Falls back to loaded profiles until the server function is installed."
+  "notes": "Stability and speed pass: friendly plain-English messages everywhere (no raw server codes shown), faster first load, steadier layout and easier taps in chat, calls and notifications, clear Android APK download and iPhone Home Screen guidance. People search still uses the server function when available, with a safe fallback."
 }
