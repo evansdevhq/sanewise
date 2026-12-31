@@ -27,6 +27,51 @@
 
 begin;
 
+-- ---------- column guards ---------------------------------------------------
+-- The app writes these columns with insert/update fallbacks, so some never
+-- existed in the DB (first run failed: column gm.status does not exist).
+-- Add every column the policies/helpers below reference that the app itself
+-- writes or reads, so the lock cannot fail on a missing column again.
+alter table public.group_members add column if not exists status text default 'accepted';
+alter table public.group_members add column if not exists role text default 'member';
+alter table public.group_members add column if not exists group_id uuid;
+alter table public.group_members add column if not exists user_id uuid;
+alter table public.profiles add column if not exists username text;
+alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists is_admin boolean default false;
+alter table public.profiles add column if not exists is_verified boolean default false;
+alter table public.profiles add column if not exists is_banned boolean default false;
+alter table public.friendships add column if not exists requester_id uuid;
+alter table public.friendships add column if not exists addressee_id uuid;
+alter table public.friendships add column if not exists status text default 'pending';
+alter table public.posts add column if not exists author_id uuid;
+alter table public.posts add column if not exists page_id uuid;
+alter table public.comments add column if not exists author_id uuid;
+alter table public.comments add column if not exists post_id uuid;
+alter table public.likes add column if not exists user_id uuid;
+alter table public.likes add column if not exists post_id uuid;
+alter table public.stories add column if not exists author_id uuid;
+alter table public.story_views add column if not exists viewer_id uuid;
+alter table public.story_views add column if not exists story_id uuid;
+alter table public.messages add column if not exists sender_id uuid;
+alter table public.messages add column if not exists receiver_id uuid;
+alter table public.messages add column if not exists body text;
+alter table public.calls add column if not exists caller_id uuid;
+alter table public.calls add column if not exists receiver_id uuid;
+alter table public.groups add column if not exists owner_id uuid;
+alter table public.groups add column if not exists privacy text default 'public';
+alter table public.group_posts add column if not exists group_id uuid;
+alter table public.group_posts add column if not exists author_id uuid;
+alter table public.group_messages add column if not exists group_id uuid;
+alter table public.group_messages add column if not exists sender_id uuid;
+alter table public.pages add column if not exists owner_id uuid;
+alter table public.page_posts add column if not exists page_id uuid;
+alter table public.page_posts add column if not exists author_id uuid;
+alter table public.page_follows add column if not exists user_id uuid;
+alter table public.reports add column if not exists reporter_id uuid;
+alter table public.verification_requests add column if not exists user_id uuid;
+alter table public.push_subscriptions add column if not exists user_id uuid;
+
 -- ---------- helpers (security definer: bypass RLS, no policy recursion) ----
 create or replace function public.sane_is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
