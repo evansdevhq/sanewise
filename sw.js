@@ -1,7 +1,7 @@
 /* Sanewise service worker: offline shell + Web Push.
    Scope is confined to ./ by registration in index.html, so sibling
    sites on evansdevhq.github.io are never captured. */
-const CACHE = 'sanewise-v43-2027-privacy-search';
+const CACHE = 'sanewise-v44-2027-update-fix';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
       const cached = await cache.match(event.request, { ignoreSearch: true }) ||
                      await cache.match('./index.html');
       const network = fetch(event.request, { cache: 'no-store' }).then((response) => {
-        if (response && response.ok) cache.put('./index.html', response.clone());
+        if (response && response.ok) { var isDoc = event.request.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname); cache.put(isDoc ? './index.html' : event.request, response.clone()); }
         return response;
       }).catch(() => null);
       /* Network-first for the app shell: a new Sanewise build replaces

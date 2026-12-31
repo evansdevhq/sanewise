@@ -879,7 +879,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.15-privacy-search";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.16-update-fix";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1091,7 +1091,7 @@ async function checkForUpdates(manual){
   var bridge=androidBridge();
   var appVer=bridge&&bridge.getAppVersion?bridge.getAppVersion():"";
   var androidNewer=!!(updateInfo.androidVersion&&appVer&&cmpVersion(appVer,updateInfo.androidVersion)<0);
-  var webNewer=!!(updateInfo.webVersion&&updateInfo.webVersion!==APP_VERSION);
+  var webNewer=!!(updateInfo.webVersion&&updateInfo.webVersion>APP_VERSION);
   if(androidNewer){
    showUpdateBanner("Sanewise "+updateInfo.androidVersion+" is ready",
     (updateInfo.notes||"A newer Sanewise app is ready.")+" Tap Update now — it downloads inside the app, then Android asks you to confirm Install.",
@@ -1530,7 +1530,8 @@ function minimalPersonCard(m,u){
  else if(r&&r.from===m.id)btn='<button class="btn btn-grey btn-sm" data-action="cancel-request" data-id="'+u.id+'">Request sent</button>';
  else if(r&&r.to===m.id)btn='<button class="btn btn-primary btn-sm" style="width:auto" data-action="accept-request" data-id="'+u.id+'">Accept</button><button class="btn btn-grey btn-sm" data-action="decline-request" data-id="'+u.id+'">Decline</button>';
  else btn='<button class="btn btn-primary btn-sm" style="width:auto" data-action="add-friend" data-id="'+u.id+'">'+icon("userplus",16)+'Add friend</button>';
- return '<div class="person-row">'+avatar(u,52,false)+'<div class="info"><b>'+esc(u.name)+'</b>'+userTick(u)+'<small>@'+esc(u.username)+'</small></div><div class="acts">'+btn+'</div></div>';
+ var av=(u.id===m.id||isFriend(m.id,u.id)||isAdmin(m))?avatar(u,52,false):'<span class="avatar-wrap"><span class="avatar" style="width:52px;height:52px;font-size:20px;background:linear-gradient(135deg,#5b3df0,#8b5cf6)">'+esc(initials(u.name))+'</span></span>';
+ return '<div class="person-row">'+av+'<div class="info"><b>'+esc(u.name)+'</b>'+userTick(u)+'<small>@'+esc(u.username)+'</small></div><div class="acts">'+btn+'</div></div>';
 }
 function avatar(u,size,clickable){if(!u)return"";size=size||42;var g=AV_GRADS[Math.abs(u.color||0)%AV_GRADS.length]||AV_GRADS[0];
  var photoUrl=safeImgUrl(u.photo);
@@ -1846,7 +1847,7 @@ function authHTML(){
  var form=login?
   '<form id="login-form" novalidate><div class="field"><label>Email</label><input name="email" id="login-email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" autocomplete="email" placeholder="you@example.com" required value="'+esc(ui.authEmail||"")+'"></div>'+
   '<div class="field"><label>Password</label><div class="pw-wrap"><input name="pass" id="login-pass" type="password" autocomplete="current-password" placeholder="Your password" required value="'+esc(ui.authPass||"")+'"><button type="button" data-action="toggle-pw">Show</button></div>'+'<div class="err" id="auth-err" role="alert" aria-live="polite">'+esc(ui.authErr||"")+"</div></div>"+
-  '<button class="btn btn-primary" type="submit" id="auth-submit">Log in</button></form>'
+  '<button class="btn btn-primary" type="submit" id="auth-submit">Log in</button><button type="button" class="btn btn-ghost" style="width:100%;margin-top:6px" data-action="forgot-password">Forgot password?</button></form>'
  :
   '<form id="register-form" novalidate><div class="field"><label>Full name</label><input name="name" autocomplete="name" placeholder="e.g. Blessing Adeyemi" required value="'+esc((ui.regDraft||{}).name||"")+'">'+err("name")+"</div>"+
   '<div class="field"><label>Username</label><input name="username" id="reg-username" autocomplete="username" placeholder="e.g. blessingade" required value="'+esc((ui.regDraft||{}).username||"")+'"><div class="uname-hint" id="username-hint"></div>'+err("username")+"</div>"+
@@ -1921,7 +1922,7 @@ function visibleGroups(m){
 }
 function searchData(m,qRaw){
  var q=String(qRaw||"").trim().toLowerCase();
- if(!q)return {people:[],groups:[],posts:[],pages:[]};
+ if(q.length<3)return {people:[],groups:[],posts:[],pages:[]};
  var pages=(DB.pages||[]).filter(function(pg){return pg.name.toLowerCase().indexOf(q)>-1||String(pg.username||"").indexOf(q)>-1||(pg.desc||"").toLowerCase().indexOf(q)>-1});
  var people=DB.users.filter(function(u){return !u.stub&&!isBlocked(m,u.id)&&(u.name.toLowerCase().indexOf(q)>-1||u.username.indexOf(q)>-1)});
  var groups=visibleGroups(m).filter(function(g){return g.name.toLowerCase().indexOf(q)>-1||(g.desc||"").toLowerCase().indexOf(q)>-1});
@@ -2094,7 +2095,7 @@ function postHTML(m,p){
   sharedBox='<div class="shared-box"><div class="s-from">'+icon("share",14)+"Shared from "+
    (origAuthor?'<button class="person-link" data-action="open-profile" data-id="'+origAuthor.id+'">'+esc(p.sharedFromName)+"</button>":esc(p.sharedFromName))+
    " (@"+esc(p.sharedFromUsername)+")"+(origAuthor?founderBadge(origAuthor):"")+"</div>"+
-   ((origAuthor&&origAuthor.isPrivate&&origAuthor.id!==m.id&&!isFriend(m.id,origAuthor.id))
+   ((!origAuthor||(origAuthor.id!==m.id&&!isFriend(m.id,origAuthor.id)&&!isAdmin(m)))
      ?'<div class="s-text" style="color:var(--muted)">'+icon("lock",14)+' Private post — only friends of '+esc(p.sharedFromName)+' can see it.</div>'
      :(p.sharedText?'<div class="s-text">'+plainText(p.sharedText)+"</div>":'<div class="s-text" style="color:var(--muted)">'+(p.video?"Shared a video":"Shared a photo")+"</div>"))+"</div>";
  }
@@ -5056,6 +5057,7 @@ async function startVoiceCall(peerId,video){
  var m=me(),peer=userById(peerId);
  if(!m||!peer){toast("That person is no longer on Sanewise.");return}
  if(peer.id===m.id){toast("You cannot call yourself.");return}
+ if(!isFriend(m.id,peer.id)&&!isAdmin(m)){toast("You can only call friends on Sanewise. Send a friend request first.");return}
  if(isBlocked(m,peer.id)){toast("You blocked "+peer.name.split(" ")[0]+" on this device. Unblock them to call.");return}
  if(voiceCall.phase!=="idle"){toast("You are already in a call.");return}
  if(!requireServer())return;
@@ -5561,6 +5563,11 @@ document.addEventListener("click",async function(e){
  el.classList.add("busy");setTimeout(function(){el.classList.remove("busy")},600);
  if(a==="close-overlay"){if(e.target===el)closeModal();return}
  if(a==="auth-tab"){ui.authTab=el.getAttribute("data-tab");ui.authErr="";ui.regErr={};ui.verifyEmail="";ui.verifyReason="";render();return}
+ if(a==="forgot-password"){var fe=String((document.getElementById("login-email")||{}).value||"").trim();
+   if(!fe){ui.authErr="Enter your email address above first, then tap Forgot password.";render(true);return}
+   if(!sb){ui.authErr="Please check your connection and try again.";render(true);return}
+   sb.auth.resetPasswordForEmail(fe,{redirectTo:location.origin+location.pathname}).then(function(r){
+    ui.authErr=r.error?friendlyErrorText(r.error.message,"We could not send the reset email. Please try again."):"Password reset email sent. Open the link in your email to choose a new password.";render(true)});return}
  if(a==="resend-verification"){resendVerification(ui.verifyEmail,el);return}
  if(a==="verify-to-login"){ui.verifyEmail="";ui.verifyReason="";ui.authTab="login";ui.authErr="";render();var le2=document.getElementById("login-email");if(le2)le2.focus();return}
  if(a==="verify-back"){ui.verifyEmail="";ui.verifyReason="";ui.authTab="register";ui.authErr="";render();return}
@@ -5627,7 +5634,7 @@ document.addEventListener("click",async function(e){
    var del2=friendRows[id]?await sb.from("friendships").delete().eq("id",friendRows[id])
     :await sb.from("friendships").delete().eq("requester_id",id).eq("addressee_id",m.id);
    if(del2.error){toast("Could not decline: "+del2.error.message);break}
-   await loadServerData();render(true);reopenGroupInfo(dg.id);toast("Request declined");break}
+   await loadServerData();render(true);toast("Request declined");break}
   case "join-group":{
    if(!requireServer())break;
    var joinRes=await insertGroupMember(id,m.id,"accepted","member");
@@ -6456,6 +6463,7 @@ async function sendMessage(m){
  var t=document.getElementById("chat-text");if(!t||(!ui.chatWith&&!ui.chatGroupId))return;
  var text=t.value.trim();if(!text||ui.sendingMsg)return;
  if(!requireServer())return;
+ if(ui.chatWith&&!ui.chatGroupId&&ui.chatWith!==m.id&&!isFriend(m.id,ui.chatWith)&&!isAdmin(m)){toast("You can only message friends on Sanewise. Send a friend request first.");return}
  var reply=ui.replyTo;
  var bodyText=reply?"[reply] "+reply.name+": "+reply.snippet.replace(/\n/g," ")+"\n"+text:text;
  /* Optimistic: show the message instantly, clear the box, scroll down.
@@ -7624,7 +7632,7 @@ var _groupDetail=groupDetailHTML;
 groupDetailHTML=function(m,gid){
  var g=groupById(gid);
  if(g&&isLegacy(g))return empty("users","This old group has been closed","Sanewise groups have been rebuilt. Create a new group for your community.",'<button class="btn btn-primary" style="width:auto" data-action="create-group">Create a new group</button>');
- return _groupDetail(m,gid)+groupToolsHTML(m,g);
+ return _groupDetail(m,gid)+(g&&isGroupMember(g,m.id)?groupToolsHTML(m,g):"");
 };
 var _groupThread=groupThreadHTML;
 groupThreadHTML=function(m,g){
@@ -7636,7 +7644,7 @@ groupThreadHTML=function(m,g){
  btn("Group tools","group-tools-open",g.id)+'</div>'+
  (s.announcement?'<div style="padding:10px 14px;background:rgba(91,61,240,.12);font-size:14px"><b>Announcement:</b> '+esc27(s.announcement)+'</div>':"")+
  (s.announcementOnly&&role!=="owner"&&role!=="admin"?'<div style="padding:10px 14px;background:rgba(245,158,11,.15);font-size:14px">Announcement group — only admins can send messages here.</div>':"");
- return bar+_groupThread(m,g);
+ return (isGroupMember(g,m.id)?bar:"")+_groupThread(m,g);
 };
 var _notificationsHTML=notificationsHTML;
 notificationsHTML=function(m){
@@ -7670,7 +7678,7 @@ profileHTML=function(m,uid2){
  if(!u)return html;
  var extra='<section class="card card-pad"><h3 style="margin:0 0 8px">Trust</h3>'+trustLabel(u)+
  '<p style="color:var(--muted);margin:9px 0 0">'+(u.isVerified?"This identity has been reviewed by a Sanewise admin.":"This person is building trust. Check verification before paying for goods or services.")+'</p>'+
- '<div class="s27-tools">'+(u.id===m.id?btn("Open trust centre","go-verify",null,"btn-primary"):btn(icon("video",15)+" Private video call","call-person",u.id,"btn-primary")+btn("Send enquiry","profile-enquiry",u.id))+'</div></section>';
+ '<div class="s27-tools">'+(u.id===m.id?btn("Open trust centre","go-verify",null,"btn-primary"):(isFriend(m.id,u.id)||isAdmin(m)?btn(icon("video",15)+" Private video call","call-person",u.id,"btn-primary")+btn("Send enquiry","profile-enquiry",u.id):btn("Add friend to message or call","add-friend",u.id,"btn-primary")))+'</div></section>';
  return html+extra;
 };
 var _viewHTML=viewHTML;
@@ -8051,7 +8059,7 @@ document.addEventListener("submit",function(e){
   return;
  }
 });
-window.supportClassify=supportClassify;window.supportReplyText=supportReplyText;window.supportLog=supportLog;window.logSupport=logSupport;window.aiSupportRun=aiSupportRun;window.supportInboxHTML=supportInboxHTML;window.aiAdminHTML=aiAdminHTML;window.duplicateGroups=duplicateGroups;
+window.supportClassify=supportClassify;window.supportReplyText=supportReplyText;window.supportLog=supportLog;window.logSupport=logSupport;window.aiSupportRun=aiSupportRun;window.supportInboxHTML=supportInboxHTML;window.aiAdminHTML=aiAdminHTML;window.duplicateGroups=duplicateGroups;window.flagDuplicateName=flagDuplicateName;window.supportSendReply=supportSendReply;window.refreshChecklistData=refreshChecklistData;
 })();
 </script>
 
@@ -8119,7 +8127,7 @@ viewHTML=function(m){
 };
 /* richer create form: category + photo */
 var _create=window.createItemModal;
-createItemModal=function(kind){
+window.createItemModal=function(kind){
  var meta={market:"Sell a product",services:"Offer a service",classes:"Teach a paid class",jobs:"Post a job or gig",events:"Create an event",fundraisers:"Start community help"}[kind]||"Create listing";
  openModal(modalHead(meta,"Price in naira. Buyers enquire first; payment is confirmed by seller or admin, never automatically.")+
  '<form id="s27-item-form" data-kind="'+kind+'">'+
