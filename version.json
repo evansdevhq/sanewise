@@ -1,7 +1,7 @@
 {
-  "webVersion": "2027.5.16-update-fix",
+  "webVersion": "2027.5.17-search-rpc",
   "androidVersion": "10.2.0",
   "androidVersionCode": 12,
   "apkUrl": "https://evansdevhq.github.io/sanewise/Sanewise.apk",
-  "notes": "Update fix: forgot password added; Earn buttons repaired; declining a friend request no longer errors; search needs at least 3 characters and non-friends show initials only with no photo or presence; non-friends cannot message or call, shared posts from non-friends stay hidden, private group tools are members-only; offline cache can no longer be overwritten by manifest or icon; update prompt only for a genuinely newer version."
+  "notes": "People search now asks the server (sane_search_people) so new people stay findable after the database privacy lock; initials-only non-friend results with Add friend, no photo or presence. Falls back to loaded profiles until the server function is installed."
 }

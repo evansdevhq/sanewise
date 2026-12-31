@@ -879,7 +879,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.16-update-fix";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.17-search-rpc";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -1920,11 +1920,47 @@ function saneRailHTML(m){
 function visibleGroups(m){
  return DB.groups.filter(function(g){return g.privacy!=="private"||g.members.indexOf(m.id)>-1||g.createdBy===m.id||isAdmin(m)});
 }
+var __rpcPeople={q:"",rows:[],pending:false,unavailable:false};
+function fetchRpcPeople(q){
+ if(__rpcPeople.unavailable||__rpcPeople.pending||__rpcPeople.q===q||!sb||!server.user)return;
+ __rpcPeople.pending=true;
+ sb.rpc("sane_search_people",{q:q}).then(function(res){
+  __rpcPeople.pending=false;
+  if(res&&res.error){
+   /* RPC not installed yet (SQL runs after this deploy): fall back to
+      locally loaded profiles and stop retrying this session. */
+   var msg=String(res.error.message||res.error.code||"");
+   if(/PGRST202|404|does not exist|schema cache|Could not find/i.test(msg))__rpcPeople.unavailable=true;
+   return;
+  }
+  __rpcPeople.q=q;__rpcPeople.rows=(res&&res.data)||[];
+  var want=String(ui.searchQ||"").trim().toLowerCase();
+  if(want.length>=3&&want!==q)fetchRpcPeople(want);
+  var ae=document.activeElement,aid=ae&&ae.id,pos=null;
+  try{pos=ae&&ae.selectionStart}catch(e){}
+  render(true);
+  if(aid){var inp=document.getElementById(aid);if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e){}}}
+ },function(){__rpcPeople.pending=false});
+}
+function rpcPeopleFor(m,q){
+ fetchRpcPeople(q);
+ if(__rpcPeople.q!==q)return [];
+ return __rpcPeople.rows.filter(function(r){return r&&r.id&&!isBlocked(m,r.id)}).map(function(r){
+  var u=userById(r.id);
+  if(!u){u={id:r.id,name:r.full_name||r.username||"Sanewise member",username:String(r.username||"member").toLowerCase(),
+   email:"",bio:"",color:hashColor(r.id),photo:"",cover:hashColor(r.id),joined:Date.now(),
+   server:true,stub:true,isVerified:!!r.is_verified};DB.users.push(u)}
+  else if(u.stub){u.name=r.full_name||u.name;u.username=String(r.username||u.username).toLowerCase();u.isVerified=!!r.is_verified;u.photo=""}
+  return u;
+ });
+}
 function searchData(m,qRaw){
  var q=String(qRaw||"").trim().toLowerCase();
  if(q.length<3)return {people:[],groups:[],posts:[],pages:[]};
  var pages=(DB.pages||[]).filter(function(pg){return pg.name.toLowerCase().indexOf(q)>-1||String(pg.username||"").indexOf(q)>-1||(pg.desc||"").toLowerCase().indexOf(q)>-1});
  var people=DB.users.filter(function(u){return !u.stub&&!isBlocked(m,u.id)&&(u.name.toLowerCase().indexOf(q)>-1||u.username.indexOf(q)>-1)});
+ var seen={};people.forEach(function(u){seen[u.id]=1});
+ rpcPeopleFor(m,q).forEach(function(u){if(!seen[u.id]){seen[u.id]=1;people.push(u)}});
  var groups=visibleGroups(m).filter(function(g){return g.name.toLowerCase().indexOf(q)>-1||(g.desc||"").toLowerCase().indexOf(q)>-1});
  var posts=DB.posts.filter(function(p){return !p.groupId&&visiblePost(m,p)&&((p.text||"").toLowerCase().indexOf(q)>-1||(p.sharedText||"").toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return b.ts-a.ts});
  return {people:people,groups:groups,posts:posts,pages:pages};
