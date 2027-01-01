@@ -879,7 +879,7 @@ function isFounder(u){return !!(u&&DB.founderId&&u.id===DB.founderId)}
 function founderBadge(u,full){var v=typeof me==="function"?me():null;return (v&&isAdmin(v)&&isFounder(u))?'<span class="founder-badge" title="First account on Sanewise — Founder of Sane">'+icon("star",12)+(full?"Founder · Sane":"Founder")+"</span>":""}
 
 /* ---------- App version, install state, verification ---------- */
-var APP_VERSION="2027.5.18-stable-friendly";window.__SANEWSIE_VERSION=APP_VERSION;
+var APP_VERSION="2027.5.19-online-fix";window.__SANEWSIE_VERSION=APP_VERSION;
 var INSTALL_KEY="sanewise_install_state", VERSION_KEY="sanewise_seen_version";
 function installState(){
  try{var s=JSON.parse(localStorage.getItem(INSTALL_KEY)||"{}");return (s&&typeof s==="object")?s:{}}catch(e){return {}}
@@ -4195,7 +4195,7 @@ async function loadServerData(){
   server.postsLoaded=!!d.posts;
   server.pagesLoaded=!!d.pages;
   server.pagesError=!d.pages;
-  setConn(d.profiles||d.posts?"online":"offline");
+  if(d.profiles||d.posts)setConn("online");else await pingServer();
   var changed=applyServerData(d);
   /* Read receipts: mark incoming delivered; read if that thread is open. */
   if(d.messages&&server.receiptsOk!==false){
@@ -4268,11 +4268,16 @@ async function fetchAdminData(){
  aiSupportRun(m,false);
 }
 async function pingServer(){
- if(!sb){setConn("offline");return false}
+ /* Privacy lock: anonymous table reads are blocked on purpose (401/403),
+    so health is checked on the auth endpoint instead. Any HTTP answer
+    from the server means online; only a network failure means offline. */
  try{
-  var r=await sb.from("profiles").select("id").limit(1);
-  setConn(r.error?"offline":"online");
-  return !r.error;
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},8000):null;
+  var r=await fetch(SB_URL+"/auth/v1/health",{headers:{apikey:SB_KEY},signal:ctrl?ctrl.signal:undefined});
+  if(timer)clearTimeout(timer);
+  setConn(r?"online":"offline");
+  return !!r;
  }catch(e){setConn("offline");return false}
 }
 var __refreshTimer=null,__refreshQueued=false;

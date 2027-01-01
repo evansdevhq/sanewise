@@ -1,7 +1,7 @@
 {
-  "webVersion": "2027.5.18-stable-friendly",
+  "webVersion": "2027.5.19-online-fix",
   "androidVersion": "2027.1.0",
   "androidVersionCode": 20270101,
   "apkUrl": "https://evansdevhq.github.io/sanewise/Sanewise.apk",
-  "notes": "Android app 2027.1.0: full downloadable app with Firebase push for message and call pop-ups, faster and steadier chat, calls and notifications. iPhone users use Add to Home Screen. Stability and speed pass: friendly plain-English messages everywhere (no raw server codes shown), faster first load, steadier layout and easier taps in chat, calls and notifications, clear Android APK download and iPhone Home Screen guidance. People search still uses the server function when available, with a safe fallback."
+  "notes": "Online status fix for the privacy lock: connection check now uses the sign-in service, so the app no longer shows Offline when anonymous data is blocked on purpose."
 }
